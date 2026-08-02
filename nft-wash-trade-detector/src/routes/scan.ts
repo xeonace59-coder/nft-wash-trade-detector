@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { WashScanRequest, WashScanResponse } from '../types/index';
 import { assessWashRisk } from '../services/scan-engine';
 import { x402Middleware } from '../middleware/x402';
+import { recordFailedScan, getScanCounters } from '../utils/metrics';
+import logger from '../utils/logger';
 
 const router = Router();
 
@@ -16,12 +18,38 @@ const washScanSchema = z.object({
 router.post(
   '/wash-scan',
   x402Middleware,
+  (req: Request, res: Response, next: NextFunction) => {
+    if (!req.payment?.verified) {
+      recordFailedScan('payment');
+      logger.warn({
+        msg: 'wash-scan rejected: valid x402 payment required',
+        path: req.path,
+        requestId: req.requestId,
+        scanCounters: getScanCounters(),
+      });
+      res.status(402).json({
+        error: 'Payment Required',
+        code: 'X402_PAYMENT_REQUIRED',
+      });
+      return;
+    }
+    next();
+  },
   async (req: Request<{}, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
     try {
       const parsed = washScanSchema.parse(req.body) as WashScanRequest;
       const result = await assessWashRisk(parsed);
       res.status(200).json(result);
     } catch (err) {
+      if (err instanceof z.ZodError) {
+        recordFailedScan('validation');
+        logger.warn({
+          msg: 'wash-scan validation failed',
+          path: req.path,
+          requestId: req.requestId,
+          scanCounters: getScanCounters(),
+        });
+      }
       next(err);
     }
   }

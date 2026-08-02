@@ -16,6 +16,7 @@ jest.mock('../src/config/env', () => {
       X402_PAYMENT_URL: 'https://example.com/payment',
       X402_AMOUNT: '1000',
       X402_ASSET: 'usdc',
+      ALCHEMY_API_KEY: 'test-alchemy-key',
     }),
   };
 });
@@ -29,15 +30,6 @@ const mockWashDataProviderInstance = {
   getWashTradeMetrics: jest.fn(),
 };
 WashDataProvider.mockReturnValue(mockWashDataProviderInstance);
-
-getEnv.mockReturnValue({
-  NODE_ENV: 'test',
-  PORT: 3000,
-  LOG_LEVEL: 'info',
-  X402_PAYMENT_URL: 'https://example.com/payment',
-  X402_AMOUNT: '1000',
-  X402_ASSET: 'usdc',
-});
 
 x402Middleware.mockImplementation((req: any, _res: any, next: any) => {
   req.payment = { verified: true, asset: 'USDC', amount: '0.001' };
@@ -89,6 +81,7 @@ beforeEach(() => {
     X402_PAYMENT_URL: 'https://example.com/payment',
     X402_AMOUNT: '1000',
     X402_ASSET: 'usdc',
+    ALCHEMY_API_KEY: 'test-alchemy-key',
   });
 
   x402Middleware.mockImplementation((req: Request, _res: Response, next: NextFunction) => {
@@ -169,5 +162,18 @@ describe('Wash-Scan Endpoint (with mock x402)', () => {
       .post('/v1/wash-scan')
       .send({ chain: 'ethereum', contractAddress: '0x123', timeWindow: 'invalid' });
     expect(response.status).toBe(400);
+  });
+
+  it('POST /v1/wash-scan returns 402 and does not run the scan when x402 payment is missing', async () => {
+    (x402Middleware as jest.Mock).mockImplementation((req: Request, _res: Response, next: NextFunction) => {
+      next(); // no payment info attached
+    });
+
+    const response = await request(server)
+      .post('/v1/wash-scan')
+      .send({ chain: 'ethereum', contractAddress: '0x1234567890abcdef1234567890abcdef12345678' });
+
+    expect(response.status).toBe(402);
+    expect(mockWashDataProviderInstance.getWashTradeMetrics).not.toHaveBeenCalled();
   });
 });

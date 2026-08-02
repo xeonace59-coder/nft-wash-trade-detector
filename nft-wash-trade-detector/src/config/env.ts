@@ -14,6 +14,14 @@ const envSchema = z.object({
   }),
   X402_ASSET: z.string().min(1, 'Asset cannot be empty'),
   X402_NETWORK: z.string().default('sepolia'),
+
+  // NFT data source API (Alchemy NFT API)
+  NFT_API_KEY: z.string().optional(),
+  // Optional base URL override. Supports {network} and {apiKey} placeholders,
+  // e.g. https://eth-mainnet.g.alchemy.com/nft/v3/{apiKey}
+  NFT_API_BASE_URL: z.string().optional(),
+  // Backwards-compatible alias for NFT_API_KEY
+  ALCHEMY_API_KEY: z.string().optional(),
 });
 
 type Env = z.infer<typeof envSchema>;
