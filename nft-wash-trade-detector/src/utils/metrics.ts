@@ -11,7 +11,7 @@ export interface ScanCounters {
 // In-memory counters. Intentionally simple; exposed only through logs for now.
 const counters: ScanCounters = {
   totalScans: 0,
-  scansByRiskLevel: { low: 0, medium: 0, high: 0 },
+  scansByRiskLevel: { low: 0, medium: 0, high: 0, critical: 0, inconclusive: 0 },
   failedScans: { validation: 0, provider: 0, payment: 0 },
 };
 

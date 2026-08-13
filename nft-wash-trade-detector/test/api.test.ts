@@ -118,13 +118,22 @@ describe('Wash-Scan Endpoint (with mock x402)', () => {
     expect(body).toHaveProperty('target', payload.contractAddress);
     expect(body).toHaveProperty('chain', payload.chain);
     expect(body).toHaveProperty('washTradeRisk');
-    expect(['low', 'medium', 'high']).toContain(body.washTradeRisk);
+    expect(['low', 'medium', 'high', 'critical', 'inconclusive']).toContain(body.washTradeRisk);
     expect(body).toHaveProperty('score');
     expect(typeof body.score).toBe('number');
     expect(body.score).toBeGreaterThanOrEqual(0);
     expect(body.score).toBeLessThanOrEqual(100);
     expect(Array.isArray(body.flags)).toBe(true);
-    expect(typeof body.summary).toBe('string');
+    expect(typeof body.summary).toBe('object');
+    expect(body.summary).toHaveProperty('headline');
+    expect(body.summary).toHaveProperty('washTradeRisk');
+    expect(body.summary).toHaveProperty('score');
+    expect(body.summary).toHaveProperty('confidence');
+    expect(body.summary).toHaveProperty('dataCompleteness');
+    expect(Array.isArray(body.findings)).toBe(true);
+    expect(body.findings.length).toBeGreaterThan(0);
+    expect(body.recommendations).toHaveProperty('trading');
+    expect(body.recommendations).toHaveProperty('monitoring');
     expect(Array.isArray(body.limitations)).toBe(true);
     expect(body.limitations.length).toBeGreaterThan(0);
     expect(body.metrics).toHaveProperty('uniqueBuyers');
@@ -132,6 +141,8 @@ describe('Wash-Scan Endpoint (with mock x402)', () => {
     expect(body.metrics).toHaveProperty('selfTradeCount');
     expect(body.metrics).toHaveProperty('circularTradePatterns');
     expect(body.metrics).toHaveProperty('priceVolatility');
+    expect(body.metrics).toHaveProperty('activityOverview');
+    expect(body.metrics).toHaveProperty('patterns');
   });
 
   it('POST /v1/wash-scan with tokenId targets it in response', async () => {

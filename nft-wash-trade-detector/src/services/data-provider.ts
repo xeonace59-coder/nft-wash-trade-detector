@@ -262,11 +262,41 @@ export function computeMetrics(transfers: NftTransfer[]): WashScanMetrics {
     }
   }
 
+  const suspectWallets = new Set<string>();
+  for (const t of transfers) {
+    const from = t.fromAddress.toLowerCase();
+    const to = t.toAddress.toLowerCase();
+    if (from === to) {
+      suspectWallets.add(from);
+    }
+  }
+  for (const t of transfers) {
+    const from = t.fromAddress.toLowerCase();
+    const to = t.toAddress.toLowerCase();
+    const pair = from < to ? `${from}->${to}` : `${to}->${from}`;
+    if ((pairCounts.get(pair) || 0) >= 2) {
+      suspectWallets.add(from);
+      suspectWallets.add(to);
+    }
+  }
+
   return {
     uniqueBuyers: buyers.size,
     uniqueSellers: sellers.size,
     selfTradeCount,
     circularTradePatterns,
     priceVolatility,
+    activityOverview: {
+      uniqueBuyers: buyers.size,
+      uniqueSellers: sellers.size,
+      totalTransfers: transfers.length,
+      totalSales: transfers.filter((t) => t.price !== undefined && t.price > 0).length,
+      priceVolatility,
+    },
+    patterns: {
+      selfTradeCount,
+      circularTradePatterns,
+      suspectWalletCount: suspectWallets.size,
+    },
   };
 }
