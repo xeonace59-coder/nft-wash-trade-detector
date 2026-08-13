@@ -9,7 +9,7 @@
     "dev": "ts-node src/index.ts",
     "pretest": "npm run build",
     "test": "jest --coverage",
-    "lint": "eslint src/**/*.ts"
+    "lint": "eslint src test --ext .ts"
   },
   "dependencies": {
     "express": "^4.21.0",
