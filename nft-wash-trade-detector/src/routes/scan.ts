@@ -35,7 +35,7 @@ router.post(
     }
     next();
   },
-  async (req: Request<{}, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
+  async (req: Request<Record<string, never>, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
     try {
       const parsed = washScanSchema.parse(req.body) as WashScanRequest;
       const result = await assessWashRisk(parsed);

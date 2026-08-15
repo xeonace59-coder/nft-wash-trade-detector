@@ -42,7 +42,7 @@ describe('assessWashRisk scoring', () => {
     expect(result.washTradeRisk).toBe('low');
     expect(result.score).toBe(0);
     expect(result.flags).toEqual([]);
-    expect(result.summary).toContain('low');
+    expect(result.summary.text).toContain('low');
   });
 
   it('classifies a moderately active collection as medium risk', async () => {
@@ -67,10 +67,10 @@ describe('assessWashRisk scoring', () => {
     expect(result.flags).toContain('Self-trade activity detected (same wallet buying and selling)');
   });
 
-  it('classifies a wash-heavy collection as high risk with all flags', async () => {
+  it('classifies a wash-heavy collection as high/critical risk with all flags', async () => {
     mockMetrics({
-      uniqueBuyers: 1,
-      uniqueSellers: 1,
+      uniqueBuyers: 4,
+      uniqueSellers: 4,
       selfTradeCount: 8,
       circularTradePatterns: 5,
       priceVolatility: 2.5,
@@ -82,14 +82,13 @@ describe('assessWashRisk scoring', () => {
     });
 
     expect(result.status).toBe('success');
-    expect(result.washTradeRisk).toBe('high');
+    expect(['high', 'critical']).toContain(result.washTradeRisk);
     expect(result.score).toBeGreaterThanOrEqual(61);
     expect(result.score).toBeLessThanOrEqual(100);
     expect(result.flags).toEqual(
       expect.arrayContaining([
         'High self-trade activity (same wallet buying and selling)',
         'Circular trading between a small group of wallets',
-        'Low number of unique participants',
         'Abnormal price volatility with few participants',
       ])
     );
@@ -97,7 +96,7 @@ describe('assessWashRisk scoring', () => {
 
   it('keeps the score capped at 100 even with extreme metrics', async () => {
     mockMetrics({
-      uniqueBuyers: 1,
+      uniqueBuyers: 2,
       uniqueSellers: 1,
       selfTradeCount: 100,
       circularTradePatterns: 100,
@@ -110,7 +109,7 @@ describe('assessWashRisk scoring', () => {
     });
 
     expect(result.score).toBe(100);
-    expect(result.washTradeRisk).toBe('high');
+    expect(result.washTradeRisk).toBe('critical');
   });
 
   it('includes heuristic limitations in the response', async () => {

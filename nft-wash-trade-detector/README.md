@@ -4,7 +4,7 @@ An x402-protected Node/TypeScript API that detects potential NFT wash-trading ac
 
 ## What it does
 
-Given an NFT contract address (and optionally a token ID and time window), the agent analyzes trading metrics — unique buyers/sellers, self-trade count, circular trade patterns, and price volatility — to produce a wash-trade risk score (0–100) and a risk level (`low` / `medium` / `high`). It surfaces specific flags and a human-readable summary.
+Given an NFT contract address (and optionally a token ID and time window), the agent analyzes trading metrics — unique buyers/sellers, self-trade count, circular trade patterns, and price volatility — to produce a wash-trade risk score (0–100) and a risk level (`low` / `medium` / `high` / `critical` / `inconclusive`). It outputs a report-style response with findings, recommendations, assessment, disclaimer, and flat metrics.
 
 > **Note:** Data is sourced from the **Alchemy NFT Sales API** (`getNFTSales`). Metrics are derived from real marketplace sale transfers. Set `NFT_API_KEY` in your environment to enable live data. Non-sale transfers (mints, gifts) are not included, and circular detection uses simple address-pair repetition.
 
@@ -41,7 +41,34 @@ curl -X POST http://localhost:3000/v1/wash-scan \
     "High self-trade activity (same wallet buying and selling)",
     "Circular trading between a small group of wallets"
   ],
-  "summary": "Wash-trade risk is high (score 70/100). Primary indicators: high self-trade activity (same wallet buying and selling), circular trading between a small group of wallets.",
+  "summary": {
+    "washTradeRisk": "high",
+    "confidence": "high",
+    "dataCompleteness": "full",
+    "text": "Wash-trade risk is high (score 70/100). Primary indicators: high self-trade activity (same wallet buying and selling), circular trading between a small group of wallets."
+  },
+  "findings": [
+    {
+      "category": "self_trading",
+      "severity": "high",
+      "title": "High Self-Trade Activity",
+      "evidence": "8 self-trades detected where buyer and seller wallets match.",
+      "recommendation": "Exercise caution as self-trading artificially inflates volume."
+    },
+    {
+      "category": "circular_trading",
+      "severity": "high",
+      "title": "Circular Trading Pattern",
+      "evidence": "3 repeated transactions between a restricted set of wallet pairs.",
+      "recommendation": "Investigate potential wallet clusters involved in volume recycled trading."
+    }
+  ],
+  "recommendations": [
+    "Perform detailed wallet graph analysis to verify insider transactions.",
+    "Avoid placing high-value trades solely based on current reported volume."
+  ],
+  "assessment": "Assessment indicates a elevated likelihood of wash trading (score 70/100) driven by key indicators: High self-trade activity (same wallet buying and selling); Circular trading between a small group of wallets.",
+  "disclaimer": "This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.",
   "limitations": [
     "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
     "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
@@ -83,7 +110,10 @@ The total is capped at **0–100** and mapped to a risk level:
 |-------|------|
 | 0–30 | `low` |
 | 31–60 | `medium` |
-| 61–100 | `high` |
+| 61–79 | `high` |
+| 80–100 | `critical` |
+
+If data provider queries fail or trade history is sparse (fewer than 3 total participants), `washTradeRisk` is set to `inconclusive` with `confidence: "low"` and `dataCompleteness: "partial"`.
 
 Detection is **heuristic**: it is based only on NFT sales data from the connected API plus on-chain transfers. Sophisticated manipulation — such as spreading activity across many fresh wallets — may evade these simple heuristics.
 
@@ -93,13 +123,14 @@ Detection is **heuristic**: it is based only on NFT sales data from the connecte
 cp .env.example .env   # edit with your x402 payment config
 npm install
 npm run build
-npm start
 ```
 
-## Tests
+## Tests and Linting
 
 ```bash
+npm run build
 npm test
+npm run lint
 ```
 
 ## Project Structure
@@ -128,6 +159,7 @@ test/
   api.test.ts
   metrics.test.ts
   scoring.test.ts
+  report-snapshots.test.ts
 ```
 
 ## Disclaimer

@@ -4,6 +4,10 @@ import {
   WashScanMetrics,
   WashTradeRisk,
   ScanStatus,
+  WashScanSummary,
+  Finding,
+  RiskConfidence,
+  DataCompleteness,
 } from '../types/index';
 import logger from '../utils/logger';
 import { recordCompletedScan, recordFailedScan, getScanCounters } from '../utils/metrics';
@@ -16,6 +20,9 @@ const LIMITATIONS = [
   'Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.',
   'Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.',
 ];
+
+const STANDARD_DISCLAIMER =
+  'This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.';
 
 export async function assessWashRisk(params: WashScanRequest): Promise<WashScanResponse> {
   const { chain, contractAddress, tokenId, timeWindow } = params;
@@ -41,10 +48,37 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
     status = 'partial';
   }
 
-  const { score, flags } = computeScore(metrics);
-  const washTradeRisk = scoreToRisk(score);
+  const {
+    uniqueBuyers = 0,
+    uniqueSellers = 0,
+  } = metrics;
 
-  const summary = buildSummary(score, washTradeRisk, flags);
+  const totalParticipants = uniqueBuyers + uniqueSellers;
+  const isSparseHistory = status === 'success' && totalParticipants < 3;
+  const isInconclusive = status === 'partial' || isSparseHistory;
+
+  let washTradeRisk: WashTradeRisk;
+  let score = 0;
+  let flags: string[] = [];
+
+  if (isInconclusive) {
+    washTradeRisk = 'inconclusive';
+    if (status === 'success') {
+      const computed = computeScore(metrics);
+      score = computed.score;
+      flags = computed.flags;
+    }
+  } else {
+    const computed = computeScore(metrics);
+    score = computed.score;
+    flags = computed.flags;
+    washTradeRisk = scoreToRisk(score);
+  }
+
+  const summary = buildSummary(score, washTradeRisk, flags, status, totalParticipants);
+  const findings = buildFindings(metrics, flags, status, totalParticipants);
+  const recommendations = buildRecommendations(washTradeRisk, findings);
+  const assessment = buildAssessment(washTradeRisk, score, flags, status, totalParticipants);
 
   recordCompletedScan(washTradeRisk);
   if (status === 'partial') {
@@ -71,6 +105,10 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
     score,
     flags,
     summary,
+    findings,
+    recommendations,
+    assessment,
+    disclaimer: STANDARD_DISCLAIMER,
     limitations: LIMITATIONS,
     metrics,
   };
@@ -127,15 +165,178 @@ function computeScore(metrics: WashScanMetrics): { score: number; flags: string[
 }
 
 function scoreToRisk(score: number): WashTradeRisk {
+  if (score >= 80) return 'critical';
   if (score >= 61) return 'high';
   if (score >= 31) return 'medium';
   return 'low';
 }
 
-function buildSummary(score: number, risk: WashTradeRisk, flags: string[]): string {
-  if (flags.length === 0) {
-    return `Wash-trade risk is ${risk} (score ${score}/100). No significant wash-trading indicators detected.`;
+function buildSummary(
+  score: number,
+  risk: WashTradeRisk,
+  flags: string[],
+  status: ScanStatus,
+  totalParticipants: number
+): WashScanSummary {
+  const confidence: RiskConfidence = risk === 'inconclusive' ? 'low' : risk === 'high' || risk === 'critical' || score === 0 ? 'high' : 'medium';
+  const dataCompleteness: DataCompleteness = (status === 'partial' || totalParticipants < 3) ? 'partial' : 'full';
+
+  let text: string;
+  if (risk === 'inconclusive') {
+    if (status === 'partial') {
+      text = 'Wash-trade scan is inconclusive due to data provider failure.';
+    } else {
+      text = 'Wash-trade scan is inconclusive due to insufficient trade history (less than 3 participants).';
+    }
+  } else if (flags.length === 0) {
+    text = `Wash-trade risk is ${risk} (score ${score}/100). No significant wash-trading indicators detected.`;
+  } else {
+    const reasons = flags.join(', ').toLowerCase();
+    text = `Wash-trade risk is ${risk} (score ${score}/100). Primary indicators: ${reasons}.`;
   }
-  const reasons = flags.join(', ').toLowerCase();
-  return `Wash-trade risk is ${risk} (score ${score}/100). Primary indicators: ${reasons}.`;
+
+  return {
+    washTradeRisk: risk,
+    confidence,
+    dataCompleteness,
+    text,
+  };
+}
+
+function buildFindings(
+  metrics: WashScanMetrics,
+  flags: string[],
+  status: ScanStatus,
+  totalParticipants: number
+): Finding[] {
+  const findings: Finding[] = [];
+
+  if (status === 'partial') {
+    findings.push({
+      category: 'data_quality',
+      severity: 'medium',
+      title: 'Inconclusive Data Source',
+      evidence: 'Failed to fetch complete trade metrics from underlying NFT API.',
+      recommendation: 'Retry the scan later or verify provider API health before drawing conclusions.',
+    });
+  } else if (totalParticipants < 3) {
+    findings.push({
+      category: 'data_quality',
+      severity: 'low',
+      title: 'Insufficient Trade History',
+      evidence: `Total unique participants (${totalParticipants}) is less than required minimum (3).`,
+      recommendation: 'Monitor for further marketplace transactions to establish a representative trade profile.',
+    });
+  }
+
+  const {
+    selfTradeCount = 0,
+    circularTradePatterns = 0,
+    priceVolatility = 0,
+  } = metrics;
+
+  if (selfTradeCount >= 3) {
+    findings.push({
+      category: 'self_trading',
+      severity: 'high',
+      title: 'High Self-Trade Activity',
+      evidence: `${selfTradeCount} self-trades detected where buyer and seller wallets match.`,
+      recommendation: 'Exercise caution as self-trading artificially inflates volume.',
+    });
+  } else if (selfTradeCount >= 1) {
+    findings.push({
+      category: 'self_trading',
+      severity: 'medium',
+      title: 'Self-Trade Detected',
+      evidence: `${selfTradeCount} self-trade detected.`,
+      recommendation: 'Verify trade legitimacy across independent analytics sources.',
+    });
+  }
+
+  if (circularTradePatterns >= 3) {
+    findings.push({
+      category: 'circular_trading',
+      severity: 'high',
+      title: 'Circular Trading Pattern',
+      evidence: `${circularTradePatterns} repeated transactions between a restricted set of wallet pairs.`,
+      recommendation: 'Investigate potential wallet clusters involved in volume recycled trading.',
+    });
+  } else if (circularTradePatterns >= 1) {
+    findings.push({
+      category: 'circular_trading',
+      severity: 'medium',
+      title: 'Repeated Pair Trading',
+      evidence: `${circularTradePatterns} trade back-and-forth pattern observed between wallet pairs.`,
+      recommendation: 'Examine seller history to ensure organic market demand.',
+    });
+  }
+
+  if (totalParticipants > 0 && totalParticipants <= 3 && status === 'success') {
+    findings.push({
+      category: 'participant_diversity',
+      severity: 'medium',
+      title: 'Low Participant Diversity',
+      evidence: `Only ${totalParticipants} unique buyer/seller wallets engaged in trading.`,
+      recommendation: 'Ensure trading volume is not concentrated among insider accounts.',
+    });
+  }
+
+  if (priceVolatility > 1.0 && totalParticipants <= 10) {
+    findings.push({
+      category: 'price_volatility',
+      severity: 'medium',
+      title: 'Abnormal Price Volatility',
+      evidence: `Price volatility score is ${priceVolatility} with low participant count (${totalParticipants}).`,
+      recommendation: 'Cross-reference sale prices with broader market floor prices.',
+    });
+  }
+
+  return findings;
+}
+
+function buildRecommendations(risk: WashTradeRisk, _findings: Finding[]): string[] {
+  if (risk === 'inconclusive') {
+    return [
+      'Do not rely on this scan for low-risk confirmation.',
+      'Re-evaluate after additional trade history becomes available on-chain.',
+    ];
+  }
+  if (risk === 'high' || risk === 'critical') {
+    return [
+      'Perform detailed wallet graph analysis to verify insider transactions.',
+      'Avoid placing high-value trades solely based on current reported volume.',
+    ];
+  }
+  if (risk === 'medium') {
+    return [
+      'Monitor future transfers for recurring address pairs.',
+      'Cross-check floor prices and historical volume on major market indexers.',
+    ];
+  }
+  return [
+    'No immediate wash-trading concerns identified.',
+    'Continue standard due diligence before transacting.',
+  ];
+}
+
+function buildAssessment(
+  risk: WashTradeRisk,
+  score: number,
+  flags: string[],
+  status: ScanStatus,
+  totalParticipants: number
+): string {
+  if (risk === 'inconclusive') {
+    if (status === 'partial') {
+      return 'Assessment is inconclusive because underlying data provider calls failed.';
+    }
+    return `Assessment is inconclusive because trade activity (${totalParticipants} participants) is too sparse to evaluate wash-trading reliably.`;
+  }
+  if (risk === 'critical' || risk === 'high') {
+    return `Assessment indicates a elevated likelihood of wash trading (score ${score}/100) driven by key indicators: ${flags.join('; ')}.`;
+  }
+  if (risk === 'medium') {
+    return `Assessment indicates moderate wash-trading signals (score ${score}/100). Exercise heightened vigilance.`;
+  }
+  return `Assessment indicates clean/organic trading activity (score ${score}/100) with no suspicious wash-trade indicators found.`;
 }
