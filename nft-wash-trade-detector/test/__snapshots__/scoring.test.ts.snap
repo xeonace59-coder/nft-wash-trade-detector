@@ -2,28 +2,39 @@
 
 exports[`assessWashRisk Snapshot Tests matches snapshot for high/critical risk case 1`] = `
 {
+  "assessment": {
+    "confidenceRationale": "Confidence is high based on 30 sales observed across 2 buyers and 2 sellers in the scan window.",
+    "overallConclusion": "Scoring indicates critical wash-trade risk for 0xHighRiskCollection with a score of 95/100.",
+    "primaryRiskDrivers": [
+      "High self-trade activity (same wallet buying and selling)",
+      "Circular trading between a small group of wallets",
+      "Abnormal price volatility with few participants",
+    ],
+    "recommendedNextStep": "Avoid making valuation decisions based solely on this collection's reported volume or floor.",
+  },
   "chain": "ethereum",
+  "disclaimer": "This assessment is produced automatically for analytical and informational purposes only and does not constitute financial, investment, legal, or tax advice. A low risk score does not guarantee safety. Users should conduct their own independent research (DYOR) and consult qualified professionals before making trading or capital deployment decisions. Scoring relies on heuristic inference from available on-chain sales data provided by third-party APIs and may exclude mints, private transfers, or off-chain trades.",
   "findings": [
     {
       "category": "self-transfers",
-      "evidence": "Self-trade count is 12 across the scan window, indicating wallets buying from themselves.",
-      "recommendation": "Treat these trades as artificial volume and avoid using them for price discovery.",
+      "evidence": "Observed 12 self-trades where buyer and seller are identical across the scan window, indicating potential volume inflation.",
+      "recommendation": "Treat these trades as artificial volume and avoid relying on them for floor price or valuation analysis.",
       "severity": "high",
-      "title": "High self-trade activity detected",
+      "title": "High Self-Trade Activity Detected",
     },
     {
       "category": "circular-trading",
-      "evidence": "6 circular/looping trade patterns detected where the same pairs of wallets trade the same asset back-and-forth.",
-      "recommendation": "Highly indicative of organized wash-trading. Disregard reported volume and floor price.",
+      "evidence": "Identified 6 circular trading loops where small wallet clusters repeatedly pass tokens back and forth.",
+      "recommendation": "Strong indication of coordinated wash-trading. Disregard reported volume figures.",
       "severity": "high",
-      "title": "Dense circular trading patterns detected",
+      "title": "Dense Circular Trading Patterns Detected",
     },
     {
       "category": "price-anomalies",
-      "evidence": "Price volatility (coefficient of variation) is 4.2 among only 4 participants.",
-      "recommendation": "Extreme price fluctuations among a small group of wallets suggests artificial price painting. Do not trust these prices.",
+      "evidence": "Price volatility (coefficient of variation: 4.2) is elevated among a small pool of 4 participants.",
+      "recommendation": "Elevated price variance among few participants suggests possible price painting. Verify trade execution prices on-chain.",
       "severity": "medium",
-      "title": "Abnormal price volatility with concentrated trading",
+      "title": "Abnormal Price Volatility among Concentrated Wallets",
     },
   ],
   "flags": [
@@ -38,9 +49,13 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for high/critical risk c
   ],
   "metrics": {
     "activityOverview": {
+      "analysisWindow": "All available history (up to 100 sales)",
+      "availableData": [
+        "Alchemy getNFTSales on-chain transfer events",
+      ],
+      "dataSourceStatus": "ok",
+      "observedSaleCount": 25,
       "priceVolatility": 4.2,
-      "timeRange": "All available history (up to 100 sales)",
-      "totalSales": 25,
       "totalTransfers": 30,
       "uniqueBuyers": 2,
       "uniqueSellers": 2,
@@ -49,6 +64,7 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for high/critical risk c
     "patterns": {
       "circularTradePatterns": 6,
       "selfTradeCount": 12,
+      "selfTradePercentage": 48,
       "suspectWalletCount": 4,
     },
     "priceVolatility": 4.2,
@@ -82,14 +98,23 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for high/critical risk c
 
 exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (insufficient history) 1`] = `
 {
+  "assessment": {
+    "confidenceRationale": "Confidence is low because insufficient on-chain data was retrieved to evaluate wash-trade heuristics accurately.",
+    "overallConclusion": "Analysis is inconclusive for 0xSparseHistoryCollection. No low-risk conclusion can be drawn due to insufficient transaction history (< 3 sales).",
+    "primaryRiskDrivers": [
+      "Sparse Sales History",
+    ],
+    "recommendedNextStep": "Do not assume this collection is low risk or safe. Monitor for organic sales volume and re-scan once more trade history becomes available.",
+  },
   "chain": "ethereum",
+  "disclaimer": "This assessment is produced automatically for analytical and informational purposes only and does not constitute financial, investment, legal, or tax advice. A low risk score does not guarantee safety. Users should conduct their own independent research (DYOR) and consult qualified professionals before making trading or capital deployment decisions. Scoring relies on heuristic inference from available on-chain sales data provided by third-party APIs and may exclude mints, private transfers, or off-chain trades.",
   "findings": [
     {
       "category": "data",
-      "evidence": "Only 2 sales transaction(s) detected in the scan window for 0xSparseHistoryCollection, which is fewer than the minimum of 3 required for a reliable wash-trade analysis.",
-      "recommendation": "Treat this collection as unvalidated. Wait for additional organic sales from distinct wallets, then re-scan.",
+      "evidence": "Only 2 sale transaction(s) were observed in the scan window for 0xSparseHistoryCollection, which is below the minimum required (3) for heuristic evaluation. No low-risk conclusion can be drawn.",
+      "recommendation": "Treat this collection as unvalidated. Wait for additional organic sales from distinct wallets before assessing risk.",
       "severity": "high",
-      "title": "Insufficient history to assess wash-trade risk",
+      "title": "Insufficient Sales History",
     },
   ],
   "flags": [],
@@ -100,9 +125,16 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (i
   ],
   "metrics": {
     "activityOverview": {
+      "analysisWindow": "All available history (up to 100 sales)",
+      "availableData": [
+        "Partial sale events (2 found)",
+      ],
+      "dataSourceStatus": "insufficient_history",
+      "missingData": [
+        "Sufficient transaction volume for heuristic evaluation (>= 3 required)",
+      ],
+      "observedSaleCount": 2,
       "priceVolatility": 0,
-      "timeRange": "All available history (up to 100 sales)",
-      "totalSales": 2,
       "totalTransfers": 2,
       "uniqueBuyers": 1,
       "uniqueSellers": 1,
@@ -111,6 +143,7 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (i
     "patterns": {
       "circularTradePatterns": 0,
       "selfTradeCount": 0,
+      "selfTradePercentage": 0,
       "suspectWalletCount": 0,
     },
     "priceVolatility": 0,
@@ -142,14 +175,23 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (i
 
 exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (provider failure) 1`] = `
 {
+  "assessment": {
+    "confidenceRationale": "Confidence is low because insufficient on-chain data was retrieved to evaluate wash-trade heuristics accurately.",
+    "overallConclusion": "Analysis is inconclusive for 0xFailedProviderCollection. No low-risk conclusion can be drawn due to provider data retrieval failure.",
+    "primaryRiskDrivers": [
+      "Data Provider Failure",
+    ],
+    "recommendedNextStep": "Do not assume this collection is low risk or safe. Monitor for organic sales volume and re-scan once more trade history becomes available.",
+  },
   "chain": "ethereum",
+  "disclaimer": "This assessment is produced automatically for analytical and informational purposes only and does not constitute financial, investment, legal, or tax advice. A low risk score does not guarantee safety. Users should conduct their own independent research (DYOR) and consult qualified professionals before making trading or capital deployment decisions. Scoring relies on heuristic inference from available on-chain sales data provided by third-party APIs and may exclude mints, private transfers, or off-chain trades.",
   "findings": [
     {
       "category": "data",
-      "evidence": "Failed to fetch wash-trade data due to a connected NFT API or network provider issue for 0xFailedProviderCollection.",
-      "recommendation": "Treat this collection as unvalidated. Re-run the scan once the data provider has recovered.",
+      "evidence": "Failed to fetch wash-trade data due to an external API error for 0xFailedProviderCollection. No low-risk conclusion can be drawn.",
+      "recommendation": "Treat this collection as unvalidated. Re-scan once the data provider recovers.",
       "severity": "high",
-      "title": "Provider integration failure",
+      "title": "Provider Integration Failure",
     },
   ],
   "flags": [],
@@ -160,9 +202,14 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (p
   ],
   "metrics": {
     "activityOverview": {
+      "analysisWindow": "All available history (up to 100 sales)",
+      "availableData": [],
+      "dataSourceStatus": "provider_error",
+      "missingData": [
+        "Full on-chain sales history from connected API",
+      ],
+      "observedSaleCount": 0,
       "priceVolatility": 0,
-      "timeRange": "All available history (up to 100 sales)",
-      "totalSales": 0,
       "totalTransfers": 0,
       "uniqueBuyers": 0,
       "uniqueSellers": 0,
@@ -170,7 +217,8 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (p
     "patterns": {
       "circularTradePatterns": 0,
       "selfTradeCount": 0,
-      "suspectWalletCount": undefined,
+      "selfTradePercentage": 0,
+      "suspectWalletCount": 0,
     },
   },
   "recommendations": {
@@ -197,14 +245,23 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (p
 
 exports[`assessWashRisk Snapshot Tests matches snapshot for low risk case 1`] = `
 {
+  "assessment": {
+    "confidenceRationale": "Confidence is high based on 67 sales observed across 35 buyers and 32 sellers in the scan window.",
+    "overallConclusion": "Scoring indicates low wash-trade risk for 0xLowRiskCollection with a score of 0/100.",
+    "primaryRiskDrivers": [
+      "No primary risk drivers detected",
+    ],
+    "recommendedNextStep": "Standard trading behavior; no strong wash-trade patterns in the scanned window.",
+  },
   "chain": "ethereum",
+  "disclaimer": "This assessment is produced automatically for analytical and informational purposes only and does not constitute financial, investment, legal, or tax advice. A low risk score does not guarantee safety. Users should conduct their own independent research (DYOR) and consult qualified professionals before making trading or capital deployment decisions. Scoring relies on heuristic inference from available on-chain sales data provided by third-party APIs and may exclude mints, private transfers, or off-chain trades.",
   "findings": [
     {
       "category": "wash-trade-patterns",
-      "evidence": "No significant self-trades, loops, or price anomalies in the scanned window.",
-      "recommendation": "Continue monitoring but normal trading behavior is observed.",
+      "evidence": "No significant self-trades, circular transfers, or abnormal price volatility were observed in the scanned window.",
+      "recommendation": "Continue routine monitoring; current activity appears consistent with standard trading.",
       "severity": "low",
-      "title": "No strong wash-trade patterns detected",
+      "title": "No Strong Wash-Trade Patterns Detected",
     },
   ],
   "flags": [],
@@ -215,9 +272,13 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for low risk case 1`] = 
   ],
   "metrics": {
     "activityOverview": {
+      "analysisWindow": "All available history (up to 100 sales)",
+      "availableData": [
+        "Alchemy getNFTSales on-chain transfer events",
+      ],
+      "dataSourceStatus": "ok",
+      "observedSaleCount": 60,
       "priceVolatility": 0.15,
-      "timeRange": "All available history (up to 100 sales)",
-      "totalSales": 60,
       "totalTransfers": 67,
       "uniqueBuyers": 35,
       "uniqueSellers": 32,
@@ -226,6 +287,7 @@ exports[`assessWashRisk Snapshot Tests matches snapshot for low risk case 1`] = 
     "patterns": {
       "circularTradePatterns": 0,
       "selfTradeCount": 0,
+      "selfTradePercentage": 0,
       "suspectWalletCount": 0,
     },
     "priceVolatility": 0.15,

@@ -28,6 +28,32 @@ export interface Recommendations {
   monitoring: string[];
 }
 
+export interface Assessment {
+  overallConclusion: string;
+  confidenceRationale: string;
+  primaryRiskDrivers: string[];
+  recommendedNextStep: string;
+}
+
+export interface ActivityOverview {
+  analysisWindow: string;
+  observedSaleCount: number;
+  totalTransfers: number;
+  uniqueBuyers: number;
+  uniqueSellers: number;
+  dataSourceStatus: string;
+  priceVolatility: number;
+  availableData?: string[];
+  missingData?: string[];
+}
+
+export interface Patterns {
+  selfTradeCount: number;
+  selfTradePercentage: number;
+  circularTradePatterns: number;
+  suspectWalletCount: number;
+}
+
 export interface WashScanRequest {
   chain: string;
   contractAddress: string;
@@ -41,19 +67,8 @@ export interface WashScanMetrics {
   selfTradeCount?: number;
   circularTradePatterns?: number;
   priceVolatility?: number;
-  activityOverview?: {
-    uniqueBuyers?: number;
-    uniqueSellers?: number;
-    totalTransfers?: number;
-    totalSales?: number;
-    timeRange?: string;
-    priceVolatility?: number;
-  };
-  patterns?: {
-    selfTradeCount?: number;
-    circularTradePatterns?: number;
-    suspectWalletCount?: number;
-  };
+  activityOverview?: ActivityOverview;
+  patterns?: Patterns;
 }
 
 export interface WashScanResponse {
@@ -66,6 +81,8 @@ export interface WashScanResponse {
   summary: Summary;
   findings: Finding[];
   recommendations: Recommendations;
+  assessment: Assessment;
+  disclaimer: string;
   limitations: string[];
   metrics: WashScanMetrics;
   x402Payment?: {

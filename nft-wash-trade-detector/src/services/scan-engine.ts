@@ -9,6 +9,9 @@ import {
   Recommendations,
   ConfidenceLevel,
   DataCompleteness,
+  Assessment,
+  ActivityOverview,
+  Patterns,
 } from '../types/index';
 import logger from '../utils/logger';
 import { recordCompletedScan, recordFailedScan, getScanCounters } from '../utils/metrics';
@@ -21,6 +24,9 @@ const LIMITATIONS = [
   'Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.',
   'Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.',
 ];
+
+const DISCLAIMER =
+  'This assessment is produced automatically for analytical and informational purposes only and does not constitute financial, investment, legal, or tax advice. A low risk score does not guarantee safety. Users should conduct their own independent research (DYOR) and consult qualified professionals before making trading or capital deployment decisions. Scoring relies on heuristic inference from available on-chain sales data provided by third-party APIs and may exclude mints, private transfers, or off-chain trades.';
 
 export async function assessWashRisk(params: WashScanRequest): Promise<WashScanResponse> {
   const { chain, contractAddress, tokenId, timeWindow } = params;
@@ -46,49 +52,68 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
     status = 'partial';
   }
 
-  // Fallbacks for basic metrics
+  // Basic fallback metrics
   const uniqueBuyers = metrics.uniqueBuyers ?? 0;
   const uniqueSellers = metrics.uniqueSellers ?? 0;
   const selfTradeCount = metrics.selfTradeCount ?? 0;
   const circularTradePatterns = metrics.circularTradePatterns ?? 0;
   const priceVolatility = metrics.priceVolatility ?? 0;
 
-  // Enrich metrics with grouped sub-objects for backward-compatibility & representation
-  if (!metrics.activityOverview) {
-    metrics.activityOverview = {
-      uniqueBuyers,
-      uniqueSellers,
-      totalTransfers: uniqueBuyers > 0 || uniqueSellers > 0 ? undefined : 0,
-      totalSales: uniqueBuyers > 0 || uniqueSellers > 0 ? undefined : 0,
-      priceVolatility,
-    };
-  }
-  // Ensure timeRange is populated
-  metrics.activityOverview.timeRange = timeWindow
+  // Enrich patterns
+  const patterns: Patterns = metrics.patterns ?? {
+    selfTradeCount,
+    selfTradePercentage: (uniqueBuyers + uniqueSellers) > 0 && selfTradeCount > 0
+      ? Math.round((selfTradeCount / (selfTradeCount + uniqueBuyers + uniqueSellers)) * 1000) / 10
+      : 0,
+    circularTradePatterns,
+    suspectWalletCount: 0,
+  };
+
+  // Enrich activityOverview
+  const analysisWindowStr = timeWindow
     ? `Past ${timeWindow}`
     : 'All available history (up to 100 sales)';
 
-  if (!metrics.patterns) {
-    metrics.patterns = {
-      selfTradeCount,
-      circularTradePatterns,
-      suspectWalletCount: undefined,
-    };
-  }
-
-  const totalTransfers = metrics.activityOverview.totalTransfers;
+  const existingOverview = metrics.activityOverview;
+  const totalTransfers = existingOverview?.totalTransfers ?? (uniqueBuyers > 0 || uniqueSellers > 0 ? (uniqueBuyers + uniqueSellers) : 0);
+  const observedSaleCount = existingOverview?.observedSaleCount ?? totalTransfers;
 
   // Determine dataCompleteness and inconclusive state
   let dataCompleteness: DataCompleteness = 'complete';
+  let dataSourceStatus = 'ok';
+  let availableData: string[] = ['Alchemy getNFTSales on-chain transfer events'];
+  let missingData: string[] | undefined = undefined;
+
   if (status === 'partial') {
-    if (totalTransfers !== undefined && totalTransfers >= 3) {
+    dataSourceStatus = 'provider_error';
+    availableData = [];
+    missingData = ['Full on-chain sales history from connected API'];
+    if (totalTransfers >= 3) {
       dataCompleteness = 'partial';
     } else {
       dataCompleteness = 'insufficient';
     }
-  } else if (totalTransfers !== undefined && totalTransfers < 3) {
+  } else if (totalTransfers < 3) {
+    dataSourceStatus = 'insufficient_history';
+    availableData = [`Partial sale events (${totalTransfers} found)`];
+    missingData = ['Sufficient transaction volume for heuristic evaluation (>= 3 required)'];
     dataCompleteness = 'insufficient';
   }
+
+  const activityOverview: ActivityOverview = {
+    analysisWindow: analysisWindowStr,
+    observedSaleCount,
+    totalTransfers,
+    uniqueBuyers,
+    uniqueSellers,
+    dataSourceStatus,
+    priceVolatility,
+    availableData,
+    ...(missingData ? { missingData } : {}),
+  };
+
+  metrics.activityOverview = activityOverview;
+  metrics.patterns = patterns;
 
   const isInconclusive = dataCompleteness === 'insufficient';
 
@@ -108,13 +133,12 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
   }
 
   // Compute confidence level
-  const transfersCountForConfidence = totalTransfers ?? (uniqueBuyers + uniqueSellers);
   let confidence: ConfidenceLevel = 'medium';
   if (isInconclusive) {
     confidence = 'low';
-  } else if (transfersCountForConfidence >= 20 && (score >= 61 || score === 0)) {
+  } else if (totalTransfers >= 20 && (score >= 61 || score === 0)) {
     confidence = 'high';
-  } else if (transfersCountForConfidence < 5 || status === 'partial') {
+  } else if (totalTransfers < 5 || status === 'partial') {
     confidence = 'low';
   }
 
@@ -127,24 +151,24 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
     dataCompleteness,
   };
 
-  // Build findings
+  // Build findings with professional evidence-led language
   const findings: Finding[] = [];
   if (isInconclusive) {
     if (status === 'partial') {
       findings.push({
         category: 'data',
         severity: 'high',
-        title: 'Provider integration failure',
-        evidence: `Failed to fetch wash-trade data due to a connected NFT API or network provider issue for ${target}.`,
-        recommendation: 'Treat this collection as unvalidated. Re-run the scan once the data provider has recovered.',
+        title: 'Provider Integration Failure',
+        evidence: `Failed to fetch wash-trade data due to an external API error for ${target}. No low-risk conclusion can be drawn.`,
+        recommendation: 'Treat this collection as unvalidated. Re-scan once the data provider recovers.',
       });
     } else {
       findings.push({
         category: 'data',
         severity: 'high',
-        title: 'Insufficient history to assess wash-trade risk',
-        evidence: `Only ${totalTransfers ?? 0} sales transaction(s) detected in the scan window for ${target}, which is fewer than the minimum of 3 required for a reliable wash-trade analysis.`,
-        recommendation: 'Treat this collection as unvalidated. Wait for additional organic sales from distinct wallets, then re-scan.',
+        title: 'Insufficient Sales History',
+        evidence: `Only ${totalTransfers} sale transaction(s) were observed in the scan window for ${target}, which is below the minimum required (3) for heuristic evaluation. No low-risk conclusion can be drawn.`,
+        recommendation: 'Treat this collection as unvalidated. Wait for additional organic sales from distinct wallets before assessing risk.',
       });
     }
   } else {
@@ -152,17 +176,17 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
       findings.push({
         category: 'self-transfers',
         severity: 'high',
-        title: 'High self-trade activity detected',
-        evidence: `Self-trade count is ${selfTradeCount} across the scan window, indicating wallets buying from themselves.`,
-        recommendation: 'Treat these trades as artificial volume and avoid using them for price discovery.',
+        title: 'High Self-Trade Activity Detected',
+        evidence: `Observed ${selfTradeCount} self-trades where buyer and seller are identical across the scan window, indicating potential volume inflation.`,
+        recommendation: 'Treat these trades as artificial volume and avoid relying on them for floor price or valuation analysis.',
       });
     } else if (selfTradeCount >= 1) {
       findings.push({
         category: 'self-transfers',
         severity: 'medium',
-        title: 'Self-trade activity detected',
-        evidence: `Self-trade count is ${selfTradeCount} in the scan window, indicating wallets trading with themselves.`,
-        recommendation: 'Exercise caution; self-trades inflate volume. Review wallet addresses on-chain.',
+        title: 'Self-Trade Activity Detected',
+        evidence: `Observed ${selfTradeCount} self-trade transaction(s) in the scan window, suggesting potential self-dealing.`,
+        recommendation: 'Exercise caution as self-trades inflate volume. Review participating wallet activity on-chain.',
       });
     }
 
@@ -170,17 +194,17 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
       findings.push({
         category: 'circular-trading',
         severity: 'high',
-        title: 'Dense circular trading patterns detected',
-        evidence: `${circularTradePatterns} circular/looping trade patterns detected where the same pairs of wallets trade the same asset back-and-forth.`,
-        recommendation: 'Highly indicative of organized wash-trading. Disregard reported volume and floor price.',
+        title: 'Dense Circular Trading Patterns Detected',
+        evidence: `Identified ${circularTradePatterns} circular trading loops where small wallet clusters repeatedly pass tokens back and forth.`,
+        recommendation: 'Strong indication of coordinated wash-trading. Disregard reported volume figures.',
       });
     } else if (circularTradePatterns >= 1) {
       findings.push({
         category: 'circular-trading',
         severity: 'medium',
-        title: 'Circular trade patterns detected',
-        evidence: `${circularTradePatterns} pair(s) of wallets are trading back-and-forth repeatedly.`,
-        recommendation: 'Monitor transaction paths; repeated back-and-forth trades often indicate artificial volume generation.',
+        title: 'Circular Trading Patterns Detected',
+        evidence: `Identified ${circularTradePatterns} pair(s) of wallets engaging in repeated back-and-forth transfers.`,
+        recommendation: 'Monitor transaction paths; repeated reciprocal trades suggest artificial activity.',
       });
     }
 
@@ -189,9 +213,9 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
       findings.push({
         category: 'participation',
         severity: 'medium',
-        title: 'Low participant diversity',
-        evidence: `Only ${uniqueBuyers} buyer(s) and ${uniqueSellers} seller(s) participated in the scan window, showing extremely concentrated activity.`,
-        recommendation: 'A narrow base of participants makes price manipulation easier. Look for broader distribution before trading.',
+        title: 'Low Participant Diversity',
+        evidence: `Activity is restricted to only ${uniqueBuyers} unique buyer(s) and ${uniqueSellers} unique seller(s), indicating highly concentrated participation.`,
+        recommendation: 'Concentrated wallet participation increases manipulation risk. Seek broader distribution before entering positions.',
       });
     }
 
@@ -199,9 +223,9 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
       findings.push({
         category: 'price-anomalies',
         severity: 'medium',
-        title: 'Abnormal price volatility with concentrated trading',
-        evidence: `Price volatility (coefficient of variation) is ${priceVolatility} among only ${totalParticipants} participants.`,
-        recommendation: 'Extreme price fluctuations among a small group of wallets suggests artificial price painting. Do not trust these prices.',
+        title: 'Abnormal Price Volatility among Concentrated Wallets',
+        evidence: `Price volatility (coefficient of variation: ${priceVolatility}) is elevated among a small pool of ${totalParticipants} participants.`,
+        recommendation: 'Elevated price variance among few participants suggests possible price painting. Verify trade execution prices on-chain.',
       });
     }
 
@@ -209,9 +233,9 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
       findings.push({
         category: 'wash-trade-patterns',
         severity: 'low',
-        title: 'No strong wash-trade patterns detected',
-        evidence: 'No significant self-trades, loops, or price anomalies in the scanned window.',
-        recommendation: 'Continue monitoring but normal trading behavior is observed.',
+        title: 'No Strong Wash-Trade Patterns Detected',
+        evidence: 'No significant self-trades, circular transfers, or abnormal price volatility were observed in the scanned window.',
+        recommendation: 'Continue routine monitoring; current activity appears consistent with standard trading.',
       });
     }
   }
@@ -254,6 +278,32 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
     );
   }
 
+  // Build assessment object
+  let overallConclusion = `Scoring indicates ${washTradeRisk} wash-trade risk for ${target} with a score of ${score}/100.`;
+  let confidenceRationale = `Confidence is ${confidence} based on ${totalTransfers} sales observed across ${uniqueBuyers} buyers and ${uniqueSellers} sellers in the scan window.`;
+  let primaryRiskDrivers = flags.length > 0 ? flags : ['No primary risk drivers detected'];
+  let recommendedNextStep = recommendations.trading[0] ?? recommendations.monitoring[0];
+
+  if (isInconclusive) {
+    overallConclusion = `Analysis is inconclusive for ${target}. No low-risk conclusion can be drawn due to ${
+      status === 'partial'
+        ? 'provider data retrieval failure'
+        : 'insufficient transaction history (< 3 sales)'
+    }.`;
+    confidenceRationale =
+      'Confidence is low because insufficient on-chain data was retrieved to evaluate wash-trade heuristics accurately.';
+    primaryRiskDrivers = [status === 'partial' ? 'Data Provider Failure' : 'Sparse Sales History'];
+    recommendedNextStep =
+      'Do not assume this collection is low risk or safe. Monitor for organic sales volume and re-scan once more trade history becomes available.';
+  }
+
+  const assessment: Assessment = {
+    overallConclusion,
+    confidenceRationale,
+    primaryRiskDrivers,
+    recommendedNextStep,
+  };
+
   recordCompletedScan(washTradeRisk);
   if (status === 'partial') {
     recordFailedScan('provider');
@@ -281,6 +331,8 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
     summary,
     findings,
     recommendations,
+    assessment,
+    disclaimer: DISCLAIMER,
     limitations: LIMITATIONS,
     metrics,
   };

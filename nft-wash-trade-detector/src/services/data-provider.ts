@@ -280,6 +280,11 @@ export function computeMetrics(transfers: NftTransfer[]): WashScanMetrics {
     }
   }
 
+  const observedSaleCount = transfers.length;
+  const selfTradePercentage = observedSaleCount > 0
+    ? Math.round((selfTradeCount / observedSaleCount) * 1000) / 10
+    : 0;
+
   return {
     uniqueBuyers: buyers.size,
     uniqueSellers: sellers.size,
@@ -287,14 +292,18 @@ export function computeMetrics(transfers: NftTransfer[]): WashScanMetrics {
     circularTradePatterns,
     priceVolatility,
     activityOverview: {
+      analysisWindow: 'All available history (up to 100 sales)',
+      observedSaleCount,
+      totalTransfers: observedSaleCount,
       uniqueBuyers: buyers.size,
       uniqueSellers: sellers.size,
-      totalTransfers: transfers.length,
-      totalSales: transfers.filter((t) => t.price !== undefined && t.price > 0).length,
+      dataSourceStatus: 'ok',
       priceVolatility,
+      availableData: ['Alchemy getNFTSales on-chain transfer events'],
     },
     patterns: {
       selfTradeCount,
+      selfTradePercentage,
       circularTradePatterns,
       suspectWalletCount: suspectWallets.size,
     },

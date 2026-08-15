@@ -134,6 +134,13 @@ describe('Wash-Scan Endpoint (with mock x402)', () => {
     expect(body.findings.length).toBeGreaterThan(0);
     expect(body.recommendations).toHaveProperty('trading');
     expect(body.recommendations).toHaveProperty('monitoring');
+    expect(body).toHaveProperty('assessment');
+    expect(body.assessment).toHaveProperty('overallConclusion');
+    expect(body.assessment).toHaveProperty('confidenceRationale');
+    expect(body.assessment).toHaveProperty('primaryRiskDrivers');
+    expect(body.assessment).toHaveProperty('recommendedNextStep');
+    expect(body).toHaveProperty('disclaimer');
+    expect(typeof body.disclaimer).toBe('string');
     expect(Array.isArray(body.limitations)).toBe(true);
     expect(body.limitations.length).toBeGreaterThan(0);
     expect(body.metrics).toHaveProperty('uniqueBuyers');
