@@ -1,6 +1,10 @@
 export type TimeWindow = "24h" | "7d" | "30d";
 
-export type WashTradeRisk = "low" | "medium" | "high";
+export type WashTradeRisk = "low" | "medium" | "high" | "critical" | "inconclusive";
+
+export type RiskConfidence = "low" | "medium" | "high";
+
+export type DataCompleteness = "full" | "partial";
 
 export type ScanStatus = "success" | "partial" | "error";
 
@@ -19,6 +23,21 @@ export interface WashScanMetrics {
   priceVolatility?: number;
 }
 
+export interface WashScanSummary {
+  washTradeRisk: WashTradeRisk;
+  confidence: RiskConfidence;
+  dataCompleteness: DataCompleteness;
+  text: string;
+}
+
+export interface Finding {
+  category: string;
+  severity: "low" | "medium" | "high" | "critical" | "info";
+  title: string;
+  evidence: string;
+  recommendation: string;
+}
+
 export interface WashScanResponse {
   status: ScanStatus;
   target: string;
@@ -26,7 +45,11 @@ export interface WashScanResponse {
   washTradeRisk: WashTradeRisk;
   score: number;
   flags: string[];
-  summary: string;
+  summary: WashScanSummary;
+  findings: Finding[];
+  recommendations: string[];
+  assessment: string;
+  disclaimer: string;
   limitations: string[];
   metrics: WashScanMetrics;
   x402Payment?: {
