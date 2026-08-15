@@ -41,7 +41,39 @@ curl -X POST http://localhost:3000/v1/wash-scan \
     "High self-trade activity (same wallet buying and selling)",
     "Circular trading between a small group of wallets"
   ],
-  "summary": "Wash-trade risk is high (score 70/100). Primary indicators: high self-trade activity (same wallet buying and selling), circular trading between a small group of wallets.",
+  "summary": {
+    "headline": "High wash-trade risk for 0x1234567890abcdef1234567890abcdef12345678:42: dense looping sales among a small wallet cluster.",
+    "washTradeRisk": "high",
+    "score": 70,
+    "confidence": "high",
+    "dataCompleteness": "complete"
+  },
+  "findings": [
+    {
+      "category": "self-transfers",
+      "severity": "high",
+      "title": "High self-trade activity detected",
+      "evidence": "Self-trade count is 8 across the scan window, indicating wallets buying from themselves.",
+      "recommendation": "Treat these trades as artificial volume and avoid using them for price discovery."
+    },
+    {
+      "category": "circular-trading",
+      "severity": "high",
+      "title": "Dense circular trading patterns detected",
+      "evidence": "3 circular/looping trade patterns detected where the same pairs of wallets trade the same asset back-and-forth.",
+      "recommendation": "Highly indicative of organized wash-trading. Disregard reported volume and floor price."
+    }
+  ],
+  "recommendations": {
+    "trading": [
+      "Avoid making valuation decisions based solely on this collection's reported volume or floor.",
+      "Treat new entries as speculative; size positions conservatively."
+    ],
+    "monitoring": [
+      "Monitor the suspect wallet cluster for continued looping trade patterns.",
+      "Re-scan after several days of new organic buyers."
+    ]
+  },
   "limitations": [
     "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
     "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
@@ -52,7 +84,20 @@ curl -X POST http://localhost:3000/v1/wash-scan \
     "uniqueSellers": 22,
     "selfTradeCount": 8,
     "circularTradePatterns": 3,
-    "priceVolatility": 6.5
+    "priceVolatility": 6.5,
+    "activityOverview": {
+      "uniqueBuyers": 25,
+      "uniqueSellers": 22,
+      "totalTransfers": 40,
+      "totalSales": 35,
+      "timeRange": "All available history (up to 100 sales)",
+      "priceVolatility": 6.5
+    },
+    "patterns": {
+      "selfTradeCount": 8,
+      "circularTradePatterns": 3,
+      "suspectWalletCount": 5
+    }
   }
 }
 ```

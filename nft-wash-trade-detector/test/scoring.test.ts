@@ -31,6 +31,18 @@ describe('assessWashRisk scoring', () => {
       selfTradeCount: 0,
       circularTradePatterns: 0,
       priceVolatility: 0.3,
+      activityOverview: {
+        uniqueBuyers: 40,
+        uniqueSellers: 38,
+        totalTransfers: 80,
+        totalSales: 75,
+        priceVolatility: 0.3,
+      },
+      patterns: {
+        selfTradeCount: 0,
+        circularTradePatterns: 0,
+        suspectWalletCount: 0,
+      },
     });
 
     const result = await assessWashRisk({
@@ -42,7 +54,8 @@ describe('assessWashRisk scoring', () => {
     expect(result.washTradeRisk).toBe('low');
     expect(result.score).toBe(0);
     expect(result.flags).toEqual([]);
-    expect(result.summary).toContain('low');
+    expect(result.summary.washTradeRisk).toBe('low');
+    expect(result.summary.headline).toContain('Normal');
   });
 
   it('classifies a moderately active collection as medium risk', async () => {
@@ -52,6 +65,18 @@ describe('assessWashRisk scoring', () => {
       selfTradeCount: 1,
       circularTradePatterns: 1,
       priceVolatility: 0.8,
+      activityOverview: {
+        uniqueBuyers: 5,
+        uniqueSellers: 4,
+        totalTransfers: 15,
+        totalSales: 12,
+        priceVolatility: 0.8,
+      },
+      patterns: {
+        selfTradeCount: 1,
+        circularTradePatterns: 1,
+        suspectWalletCount: 3,
+      },
     });
 
     const result = await assessWashRisk({
@@ -67,13 +92,25 @@ describe('assessWashRisk scoring', () => {
     expect(result.flags).toContain('Self-trade activity detected (same wallet buying and selling)');
   });
 
-  it('classifies a wash-heavy collection as high risk with all flags', async () => {
+  it('classifies a wash-heavy collection as high/critical risk with all flags', async () => {
     mockMetrics({
       uniqueBuyers: 1,
       uniqueSellers: 1,
       selfTradeCount: 8,
       circularTradePatterns: 5,
       priceVolatility: 2.5,
+      activityOverview: {
+        uniqueBuyers: 1,
+        uniqueSellers: 1,
+        totalTransfers: 15,
+        totalSales: 12,
+        priceVolatility: 2.5,
+      },
+      patterns: {
+        selfTradeCount: 8,
+        circularTradePatterns: 5,
+        suspectWalletCount: 2,
+      },
     });
 
     const result = await assessWashRisk({
@@ -82,7 +119,7 @@ describe('assessWashRisk scoring', () => {
     });
 
     expect(result.status).toBe('success');
-    expect(result.washTradeRisk).toBe('high');
+    expect(result.washTradeRisk).toBe('critical'); // High score maps to critical/high
     expect(result.score).toBeGreaterThanOrEqual(61);
     expect(result.score).toBeLessThanOrEqual(100);
     expect(result.flags).toEqual(
@@ -102,6 +139,18 @@ describe('assessWashRisk scoring', () => {
       selfTradeCount: 100,
       circularTradePatterns: 100,
       priceVolatility: 10,
+      activityOverview: {
+        uniqueBuyers: 1,
+        uniqueSellers: 1,
+        totalTransfers: 200,
+        totalSales: 190,
+        priceVolatility: 10,
+      },
+      patterns: {
+        selfTradeCount: 100,
+        circularTradePatterns: 100,
+        suspectWalletCount: 2,
+      },
     });
 
     const result = await assessWashRisk({
@@ -110,7 +159,7 @@ describe('assessWashRisk scoring', () => {
     });
 
     expect(result.score).toBe(100);
-    expect(result.washTradeRisk).toBe('high');
+    expect(result.washTradeRisk).toBe('critical');
   });
 
   it('includes heuristic limitations in the response', async () => {
@@ -120,6 +169,18 @@ describe('assessWashRisk scoring', () => {
       selfTradeCount: 0,
       circularTradePatterns: 0,
       priceVolatility: 0.2,
+      activityOverview: {
+        uniqueBuyers: 20,
+        uniqueSellers: 20,
+        totalTransfers: 40,
+        totalSales: 38,
+        priceVolatility: 0.2,
+      },
+      patterns: {
+        selfTradeCount: 0,
+        circularTradePatterns: 0,
+        suspectWalletCount: 0,
+      },
     });
 
     const result = await assessWashRisk({
@@ -133,6 +194,112 @@ describe('assessWashRisk scoring', () => {
         expect.stringContaining('evade'),
       ])
     );
+  });
+});
+
+describe('assessWashRisk Snapshot Tests', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('matches snapshot for low risk case', async () => {
+    mockMetrics({
+      uniqueBuyers: 35,
+      uniqueSellers: 32,
+      selfTradeCount: 0,
+      circularTradePatterns: 0,
+      priceVolatility: 0.15,
+      activityOverview: {
+        uniqueBuyers: 35,
+        uniqueSellers: 32,
+        totalTransfers: 67,
+        totalSales: 60,
+        priceVolatility: 0.15,
+      },
+      patterns: {
+        selfTradeCount: 0,
+        circularTradePatterns: 0,
+        suspectWalletCount: 0,
+      },
+    });
+
+    const result = await assessWashRisk({
+      chain: 'ethereum',
+      contractAddress: '0xLowRiskCollection',
+    });
+
+    expect(result).toMatchSnapshot();
+  });
+
+  it('matches snapshot for high/critical risk case', async () => {
+    mockMetrics({
+      uniqueBuyers: 2,
+      uniqueSellers: 2,
+      selfTradeCount: 12,
+      circularTradePatterns: 6,
+      priceVolatility: 4.2,
+      activityOverview: {
+        uniqueBuyers: 2,
+        uniqueSellers: 2,
+        totalTransfers: 30,
+        totalSales: 25,
+        priceVolatility: 4.2,
+      },
+      patterns: {
+        selfTradeCount: 12,
+        circularTradePatterns: 6,
+        suspectWalletCount: 4,
+      },
+    });
+
+    const result = await assessWashRisk({
+      chain: 'ethereum',
+      contractAddress: '0xHighRiskCollection',
+    });
+
+    expect(result).toMatchSnapshot();
+  });
+
+  it('matches snapshot for inconclusive case (insufficient history)', async () => {
+    mockMetrics({
+      uniqueBuyers: 1,
+      uniqueSellers: 1,
+      selfTradeCount: 0,
+      circularTradePatterns: 0,
+      priceVolatility: 0,
+      activityOverview: {
+        uniqueBuyers: 1,
+        uniqueSellers: 1,
+        totalTransfers: 2, // Less than 3 transfers -> Inconclusive!
+        totalSales: 2,
+        priceVolatility: 0,
+      },
+      patterns: {
+        selfTradeCount: 0,
+        circularTradePatterns: 0,
+        suspectWalletCount: 0,
+      },
+    });
+
+    const result = await assessWashRisk({
+      chain: 'ethereum',
+      contractAddress: '0xSparseHistoryCollection',
+    });
+
+    expect(result).toMatchSnapshot();
+  });
+
+  it('matches snapshot for inconclusive case (provider failure)', async () => {
+    (MockedWashDataProvider.prototype.getWashTradeMetrics as jest.Mock).mockRejectedValue(
+      new Error('Timeout or API failure connecting to Alchemy')
+    );
+
+    const result = await assessWashRisk({
+      chain: 'ethereum',
+      contractAddress: '0xFailedProviderCollection',
+    });
+
+    expect(result).toMatchSnapshot();
   });
 });
 
@@ -156,6 +323,18 @@ describe('scan counters', () => {
       selfTradeCount: 0,
       circularTradePatterns: 0,
       priceVolatility: 0.3,
+      activityOverview: {
+        uniqueBuyers: 40,
+        uniqueSellers: 38,
+        totalTransfers: 80,
+        totalSales: 75,
+        priceVolatility: 0.3,
+      },
+      patterns: {
+        selfTradeCount: 0,
+        circularTradePatterns: 0,
+        suspectWalletCount: 0,
+      },
     });
     await assessWashRisk({ chain: 'ethereum', contractAddress: '0xCountA' });
 
@@ -165,6 +344,18 @@ describe('scan counters', () => {
       selfTradeCount: 1,
       circularTradePatterns: 1,
       priceVolatility: 0.8,
+      activityOverview: {
+        uniqueBuyers: 5,
+        uniqueSellers: 4,
+        totalTransfers: 15,
+        totalSales: 12,
+        priceVolatility: 0.8,
+      },
+      patterns: {
+        selfTradeCount: 1,
+        circularTradePatterns: 1,
+        suspectWalletCount: 3,
+      },
     });
     await assessWashRisk({ chain: 'ethereum', contractAddress: '0xCountB' });
 
@@ -187,5 +378,6 @@ describe('scan counters', () => {
     const after = snapshotCounters();
     expect(after.failedScans.provider - before.failedScans.provider).toBe(1);
     expect(after.totalScans - before.totalScans).toBe(1);
+    expect(after.scansByRiskLevel.inconclusive - before.scansByRiskLevel.inconclusive).toBe(1);
   });
 });

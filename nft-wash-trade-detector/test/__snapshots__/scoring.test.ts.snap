@@ -1,0 +1,256 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`assessWashRisk Snapshot Tests matches snapshot for high/critical risk case 1`] = `
+{
+  "chain": "ethereum",
+  "findings": [
+    {
+      "category": "self-transfers",
+      "evidence": "Self-trade count is 12 across the scan window, indicating wallets buying from themselves.",
+      "recommendation": "Treat these trades as artificial volume and avoid using them for price discovery.",
+      "severity": "high",
+      "title": "High self-trade activity detected",
+    },
+    {
+      "category": "circular-trading",
+      "evidence": "6 circular/looping trade patterns detected where the same pairs of wallets trade the same asset back-and-forth.",
+      "recommendation": "Highly indicative of organized wash-trading. Disregard reported volume and floor price.",
+      "severity": "high",
+      "title": "Dense circular trading patterns detected",
+    },
+    {
+      "category": "price-anomalies",
+      "evidence": "Price volatility (coefficient of variation) is 4.2 among only 4 participants.",
+      "recommendation": "Extreme price fluctuations among a small group of wallets suggests artificial price painting. Do not trust these prices.",
+      "severity": "medium",
+      "title": "Abnormal price volatility with concentrated trading",
+    },
+  ],
+  "flags": [
+    "High self-trade activity (same wallet buying and selling)",
+    "Circular trading between a small group of wallets",
+    "Abnormal price volatility with few participants",
+  ],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "activityOverview": {
+      "priceVolatility": 4.2,
+      "timeRange": "All available history (up to 100 sales)",
+      "totalSales": 25,
+      "totalTransfers": 30,
+      "uniqueBuyers": 2,
+      "uniqueSellers": 2,
+    },
+    "circularTradePatterns": 6,
+    "patterns": {
+      "circularTradePatterns": 6,
+      "selfTradeCount": 12,
+      "suspectWalletCount": 4,
+    },
+    "priceVolatility": 4.2,
+    "selfTradeCount": 12,
+    "uniqueBuyers": 2,
+    "uniqueSellers": 2,
+  },
+  "recommendations": {
+    "monitoring": [
+      "Monitor the suspect wallet cluster for continued looping trade patterns.",
+      "Re-scan after several days of new organic buyers.",
+    ],
+    "trading": [
+      "Avoid making valuation decisions based solely on this collection's reported volume or floor.",
+      "Treat new entries as speculative; size positions conservatively.",
+    ],
+  },
+  "score": 95,
+  "status": "success",
+  "summary": {
+    "confidence": "high",
+    "dataCompleteness": "complete",
+    "headline": "Critical wash-trade risk for 0xHighRiskCollection: highly concentrated, repetitive circular transfers and self-trades detected.",
+    "score": 95,
+    "washTradeRisk": "critical",
+  },
+  "target": "0xHighRiskCollection",
+  "washTradeRisk": "critical",
+}
+`;
+
+exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (insufficient history) 1`] = `
+{
+  "chain": "ethereum",
+  "findings": [
+    {
+      "category": "data",
+      "evidence": "Only 2 sales transaction(s) detected in the scan window for 0xSparseHistoryCollection, which is fewer than the minimum of 3 required for a reliable wash-trade analysis.",
+      "recommendation": "Treat this collection as unvalidated. Wait for additional organic sales from distinct wallets, then re-scan.",
+      "severity": "high",
+      "title": "Insufficient history to assess wash-trade risk",
+    },
+  ],
+  "flags": [],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "activityOverview": {
+      "priceVolatility": 0,
+      "timeRange": "All available history (up to 100 sales)",
+      "totalSales": 2,
+      "totalTransfers": 2,
+      "uniqueBuyers": 1,
+      "uniqueSellers": 1,
+    },
+    "circularTradePatterns": 0,
+    "patterns": {
+      "circularTradePatterns": 0,
+      "selfTradeCount": 0,
+      "suspectWalletCount": 0,
+    },
+    "priceVolatility": 0,
+    "selfTradeCount": 0,
+    "uniqueBuyers": 1,
+    "uniqueSellers": 1,
+  },
+  "recommendations": {
+    "monitoring": [
+      "Wait for additional organic sales from distinct wallets, then re-scan.",
+    ],
+    "trading": [
+      "Treat this collection as unvalidated; avoid large capital deployment until more history is available.",
+    ],
+  },
+  "score": 0,
+  "status": "success",
+  "summary": {
+    "confidence": "low",
+    "dataCompleteness": "insufficient",
+    "headline": "Inconclusive: sparse sales history and/or provider failures; not enough data to assess wash-trade risk for 0xSparseHistoryCollection.",
+    "score": 0,
+    "washTradeRisk": "inconclusive",
+  },
+  "target": "0xSparseHistoryCollection",
+  "washTradeRisk": "inconclusive",
+}
+`;
+
+exports[`assessWashRisk Snapshot Tests matches snapshot for inconclusive case (provider failure) 1`] = `
+{
+  "chain": "ethereum",
+  "findings": [
+    {
+      "category": "data",
+      "evidence": "Failed to fetch wash-trade data due to a connected NFT API or network provider issue for 0xFailedProviderCollection.",
+      "recommendation": "Treat this collection as unvalidated. Re-run the scan once the data provider has recovered.",
+      "severity": "high",
+      "title": "Provider integration failure",
+    },
+  ],
+  "flags": [],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "activityOverview": {
+      "priceVolatility": 0,
+      "timeRange": "All available history (up to 100 sales)",
+      "totalSales": 0,
+      "totalTransfers": 0,
+      "uniqueBuyers": 0,
+      "uniqueSellers": 0,
+    },
+    "patterns": {
+      "circularTradePatterns": 0,
+      "selfTradeCount": 0,
+      "suspectWalletCount": undefined,
+    },
+  },
+  "recommendations": {
+    "monitoring": [
+      "Wait for additional organic sales from distinct wallets, then re-scan.",
+    ],
+    "trading": [
+      "Treat this collection as unvalidated; avoid large capital deployment until more history is available.",
+    ],
+  },
+  "score": 0,
+  "status": "partial",
+  "summary": {
+    "confidence": "low",
+    "dataCompleteness": "insufficient",
+    "headline": "Inconclusive: sparse sales history and/or provider failures; not enough data to assess wash-trade risk for 0xFailedProviderCollection.",
+    "score": 0,
+    "washTradeRisk": "inconclusive",
+  },
+  "target": "0xFailedProviderCollection",
+  "washTradeRisk": "inconclusive",
+}
+`;
+
+exports[`assessWashRisk Snapshot Tests matches snapshot for low risk case 1`] = `
+{
+  "chain": "ethereum",
+  "findings": [
+    {
+      "category": "wash-trade-patterns",
+      "evidence": "No significant self-trades, loops, or price anomalies in the scanned window.",
+      "recommendation": "Continue monitoring but normal trading behavior is observed.",
+      "severity": "low",
+      "title": "No strong wash-trade patterns detected",
+    },
+  ],
+  "flags": [],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "activityOverview": {
+      "priceVolatility": 0.15,
+      "timeRange": "All available history (up to 100 sales)",
+      "totalSales": 60,
+      "totalTransfers": 67,
+      "uniqueBuyers": 35,
+      "uniqueSellers": 32,
+    },
+    "circularTradePatterns": 0,
+    "patterns": {
+      "circularTradePatterns": 0,
+      "selfTradeCount": 0,
+      "suspectWalletCount": 0,
+    },
+    "priceVolatility": 0.15,
+    "selfTradeCount": 0,
+    "uniqueBuyers": 35,
+    "uniqueSellers": 32,
+  },
+  "recommendations": {
+    "monitoring": [
+      "Continue routine monitoring; re-scan on major volume spikes.",
+    ],
+    "trading": [
+      "Standard trading behavior; no strong wash-trade patterns in the scanned window.",
+    ],
+  },
+  "score": 0,
+  "status": "success",
+  "summary": {
+    "confidence": "high",
+    "dataCompleteness": "complete",
+    "headline": "Normal trading activity for 0xLowRiskCollection with no strong wash-trade patterns detected.",
+    "score": 0,
+    "washTradeRisk": "low",
+  },
+  "target": "0xLowRiskCollection",
+  "washTradeRisk": "low",
+}
+`;
