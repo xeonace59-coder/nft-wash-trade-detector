@@ -4,7 +4,7 @@ An x402-protected Node/TypeScript API that detects potential NFT wash-trading ac
 
 ## What it does
 
-Given an NFT contract address (and optionally a token ID and time window), the agent analyzes trading metrics — unique buyers/sellers, self-trade count, circular trade patterns, and price volatility — to produce a wash-trade risk score (0–100) and a risk level (`low` / `medium` / `high` / `critical` / `inconclusive`). It outputs a report-style response with findings, recommendations, assessment, disclaimer, and flat metrics.
+Given an NFT contract address (and optionally a token ID and time window), the agent analyzes trading metrics — unique buyers/sellers, self-trade count, circular trade patterns, and price volatility — to produce a wash-trade risk score (0–100) and a risk level (`low` / `medium` / `high` / `critical` / `inconclusive`). It outputs a report-style response with findings, structured recommendations, assessment, disclaimer, and flat metrics.
 
 > **Note:** Data is sourced from the **Alchemy NFT Sales API** (`getNFTSales`). Metrics are derived from real marketplace sale transfers. Set `NFT_API_KEY` in your environment to enable live data. Non-sale transfers (mints, gifts) are not included, and circular detection uses simple address-pair repetition.
 
@@ -45,6 +45,7 @@ curl -X POST http://localhost:3000/v1/wash-scan \
     "washTradeRisk": "high",
     "confidence": "high",
     "dataCompleteness": "full",
+    "headline": "HIGH Risk Assessment (Score 70/100)",
     "text": "Wash-trade risk is high (score 70/100). Primary indicators: high self-trade activity (same wallet buying and selling), circular trading between a small group of wallets."
   },
   "findings": [
@@ -63,11 +64,23 @@ curl -X POST http://localhost:3000/v1/wash-scan \
       "recommendation": "Investigate potential wallet clusters involved in volume recycled trading."
     }
   ],
-  "recommendations": [
-    "Perform detailed wallet graph analysis to verify insider transactions.",
-    "Avoid placing high-value trades solely based on current reported volume."
-  ],
-  "assessment": "Assessment indicates a elevated likelihood of wash trading (score 70/100) driven by key indicators: High self-trade activity (same wallet buying and selling); Circular trading between a small group of wallets.",
+  "recommendations": {
+    "trading": [
+      "Avoid placing high-value trades solely based on current reported volume.",
+      "Verify counterparty wallet history before proceeding with private deals."
+    ],
+    "monitoring": [
+      "Perform detailed wallet graph analysis to verify insider transactions.",
+      "Monitor token transfer events for new cluster patterns."
+    ]
+  },
+  "assessment": {
+    "narrative": "Assessment indicates an elevated likelihood of wash trading (score 70/100) driven by key indicators.",
+    "keyDrivers": [
+      "High self-trade activity (same wallet buying and selling)",
+      "Circular trading between a small group of wallets"
+    ]
+  },
   "disclaimer": "This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.",
   "limitations": [
     "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",

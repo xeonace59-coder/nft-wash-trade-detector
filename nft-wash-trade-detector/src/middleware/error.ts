@@ -1,8 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import logger from '../utils/logger';
 
+interface ErrorWithDetails extends Error {
+  errors?: unknown[];
+}
+
 export function errorHandler(
-  err: Error,
+  err: ErrorWithDetails,
   req: Request,
   res: Response,
   _next: NextFunction
@@ -16,14 +20,13 @@ export function errorHandler(
     path: req.path,
     method: req.method,
     errorName: err.name,
-    hasErrorsArray: Array.isArray((err as any).errors),
+    hasErrorsArray: Array.isArray(err.errors),
   });
 
-  if (err && (err.name === 'ZodError' || Array.isArray((err as any).errors))) {
-    const zodError = err as any;
+  if (err && (err.name === 'ZodError' || Array.isArray(err.errors))) {
     res.status(400).json({
       error: 'Invalid request',
-      details: zodError.errors,
+      details: err.errors,
     });
     return;
   }

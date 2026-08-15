@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction, RequestHandler } from 'express';
 
 export function asyncHandler(
-  fn: (req: Request, res: Response, next: NextFunction) => any
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown> | unknown
 ): RequestHandler {
   return async (req, res, next) => {
     try {

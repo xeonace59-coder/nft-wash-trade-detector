@@ -6,6 +6,8 @@ import {
   ScanStatus,
   WashScanSummary,
   Finding,
+  Recommendations,
+  Assessment,
   RiskConfidence,
   DataCompleteness,
 } from '../types/index';
@@ -77,7 +79,7 @@ export async function assessWashRisk(params: WashScanRequest): Promise<WashScanR
 
   const summary = buildSummary(score, washTradeRisk, flags, status, totalParticipants);
   const findings = buildFindings(metrics, flags, status, totalParticipants);
-  const recommendations = buildRecommendations(washTradeRisk, findings);
+  const recommendations = buildRecommendations(washTradeRisk);
   const assessment = buildAssessment(washTradeRisk, score, flags, status, totalParticipants);
 
   recordCompletedScan(washTradeRisk);
@@ -181,16 +183,20 @@ function buildSummary(
   const confidence: RiskConfidence = risk === 'inconclusive' ? 'low' : risk === 'high' || risk === 'critical' || score === 0 ? 'high' : 'medium';
   const dataCompleteness: DataCompleteness = (status === 'partial' || totalParticipants < 3) ? 'partial' : 'full';
 
+  let headline: string;
   let text: string;
   if (risk === 'inconclusive') {
+    headline = 'Inconclusive Wash Scan';
     if (status === 'partial') {
       text = 'Wash-trade scan is inconclusive due to data provider failure.';
     } else {
       text = 'Wash-trade scan is inconclusive due to insufficient trade history (less than 3 participants).';
     }
   } else if (flags.length === 0) {
+    headline = `Low Risk Assessment (Score ${score}/100)`;
     text = `Wash-trade risk is ${risk} (score ${score}/100). No significant wash-trading indicators detected.`;
   } else {
+    headline = `${risk.toUpperCase()} Risk Assessment (Score ${score}/100)`;
     const reasons = flags.join(', ').toLowerCase();
     text = `Wash-trade risk is ${risk} (score ${score}/100). Primary indicators: ${reasons}.`;
   }
@@ -199,13 +205,14 @@ function buildSummary(
     washTradeRisk: risk,
     confidence,
     dataCompleteness,
+    headline,
     text,
   };
 }
 
 function buildFindings(
   metrics: WashScanMetrics,
-  flags: string[],
+  _flags: string[],
   status: ScanStatus,
   totalParticipants: number
 ): Finding[] {
@@ -294,29 +301,51 @@ function buildFindings(
   return findings;
 }
 
-function buildRecommendations(risk: WashTradeRisk, _findings: Finding[]): string[] {
+function buildRecommendations(risk: WashTradeRisk): Recommendations {
   if (risk === 'inconclusive') {
-    return [
-      'Do not rely on this scan for low-risk confirmation.',
-      'Re-evaluate after additional trade history becomes available on-chain.',
-    ];
+    return {
+      trading: [
+        'Do not rely on this scan for low-risk confirmation.',
+        'Avoid placing high-value bids until sufficient trading history exists.',
+      ],
+      monitoring: [
+        'Re-evaluate scan after additional on-chain transfers occur.',
+        'Check secondary indexers for supplementary trading history.',
+      ],
+    };
   }
   if (risk === 'high' || risk === 'critical') {
-    return [
-      'Perform detailed wallet graph analysis to verify insider transactions.',
-      'Avoid placing high-value trades solely based on current reported volume.',
-    ];
+    return {
+      trading: [
+        'Avoid placing high-value trades solely based on current reported volume.',
+        'Verify counterparty wallet history before proceeding with private deals.',
+      ],
+      monitoring: [
+        'Perform detailed wallet graph analysis to verify insider transactions.',
+        'Monitor token transfer events for new cluster patterns.',
+      ],
+    };
   }
   if (risk === 'medium') {
-    return [
-      'Monitor future transfers for recurring address pairs.',
-      'Cross-check floor prices and historical volume on major market indexers.',
-    ];
+    return {
+      trading: [
+        'Exercise heightened caution when bidding near floor prices.',
+      ],
+      monitoring: [
+        'Monitor future transfers for recurring address pairs.',
+        'Cross-check floor prices and historical volume on major market indexers.',
+      ],
+    };
   }
-  return [
-    'No immediate wash-trading concerns identified.',
-    'Continue standard due diligence before transacting.',
-  ];
+  return {
+    trading: [
+      'Standard trading precautions apply.',
+    ],
+    monitoring: [
+      'No immediate wash-trading concerns identified.',
+      'Continue standard due diligence before transacting.',
+    ],
+  };
 }
 
 function buildAssessment(
@@ -325,18 +354,24 @@ function buildAssessment(
   flags: string[],
   status: ScanStatus,
   totalParticipants: number
-): string {
+): Assessment {
+  let narrative: string;
   if (risk === 'inconclusive') {
     if (status === 'partial') {
-      return 'Assessment is inconclusive because underlying data provider calls failed.';
+      narrative = 'Assessment is inconclusive because underlying data provider calls failed.';
+    } else {
+      narrative = `Assessment is inconclusive because trade activity (${totalParticipants} participants) is too sparse to evaluate wash-trading reliably.`;
     }
-    return `Assessment is inconclusive because trade activity (${totalParticipants} participants) is too sparse to evaluate wash-trading reliably.`;
+  } else if (risk === 'critical' || risk === 'high') {
+    narrative = `Assessment indicates an elevated likelihood of wash trading (score ${score}/100) driven by key indicators.`;
+  } else if (risk === 'medium') {
+    narrative = `Assessment indicates moderate wash-trading signals (score ${score}/100). Exercise heightened vigilance.`;
+  } else {
+    narrative = `Assessment indicates clean/organic trading activity (score ${score}/100) with no suspicious wash-trade indicators found.`;
   }
-  if (risk === 'critical' || risk === 'high') {
-    return `Assessment indicates a elevated likelihood of wash trading (score ${score}/100) driven by key indicators: ${flags.join('; ')}.`;
-  }
-  if (risk === 'medium') {
-    return `Assessment indicates moderate wash-trading signals (score ${score}/100). Exercise heightened vigilance.`;
-  }
-  return `Assessment indicates clean/organic trading activity (score ${score}/100) with no suspicious wash-trade indicators found.`;
+
+  return {
+    narrative,
+    keyDrivers: flags,
+  };
 }
