@@ -1,0 +1,311 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`WashScanResponse Jest Snapshot Tests matches snapshot for critical risk scenario 1`] = `
+{
+  "assessment": {
+    "keyDrivers": [
+      "High self-trade activity (same wallet buying and selling)",
+      "Circular trading between a small group of wallets",
+      "Abnormal price volatility with few participants",
+    ],
+    "narrative": "Assessment indicates an elevated likelihood of wash trading (score 95/100) driven by key indicators.",
+  },
+  "chain": "ethereum",
+  "disclaimer": "This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.",
+  "findings": [
+    {
+      "category": "self_trading",
+      "evidence": "10 self-trades detected where buyer and seller wallets match.",
+      "recommendation": "Exercise caution as self-trading artificially inflates volume.",
+      "severity": "high",
+      "title": "High Self-Trade Activity",
+    },
+    {
+      "category": "circular_trading",
+      "evidence": "10 repeated transactions between a restricted set of wallet pairs.",
+      "recommendation": "Investigate potential wallet clusters involved in volume recycled trading.",
+      "severity": "high",
+      "title": "Circular Trading Pattern",
+    },
+    {
+      "category": "price_volatility",
+      "evidence": "Price volatility score is 5 with low participant count (4).",
+      "recommendation": "Cross-reference sale prices with broader market floor prices.",
+      "severity": "medium",
+      "title": "Abnormal Price Volatility",
+    },
+  ],
+  "flags": [
+    "High self-trade activity (same wallet buying and selling)",
+    "Circular trading between a small group of wallets",
+    "Abnormal price volatility with few participants",
+  ],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "circularTradePatterns": 10,
+    "priceVolatility": 5,
+    "selfTradeCount": 10,
+    "uniqueBuyers": 2,
+    "uniqueSellers": 2,
+  },
+  "recommendations": {
+    "monitoring": [
+      "Perform detailed wallet graph analysis to verify insider transactions.",
+      "Monitor token transfer events for new cluster patterns.",
+    ],
+    "trading": [
+      "Avoid placing high-value trades solely based on current reported volume.",
+      "Verify counterparty wallet history before proceeding with private deals.",
+    ],
+  },
+  "score": 95,
+  "status": "success",
+  "summary": {
+    "confidence": "high",
+    "dataCompleteness": "full",
+    "headline": "CRITICAL Risk Assessment (Score 95/100)",
+    "text": "Wash-trade risk is critical (score 95/100). Primary indicators: high self-trade activity (same wallet buying and selling), circular trading between a small group of wallets, abnormal price volatility with few participants.",
+    "washTradeRisk": "critical",
+  },
+  "target": "0x0000000000000000000000000000000000000003",
+  "washTradeRisk": "critical",
+}
+`;
+
+exports[`WashScanResponse Jest Snapshot Tests matches snapshot for high risk scenario 1`] = `
+{
+  "assessment": {
+    "keyDrivers": [
+      "High self-trade activity (same wallet buying and selling)",
+      "Circular trading between a small group of wallets",
+      "Abnormal price volatility with few participants",
+    ],
+    "narrative": "Assessment indicates an elevated likelihood of wash trading (score 95/100) driven by key indicators.",
+  },
+  "chain": "ethereum",
+  "disclaimer": "This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.",
+  "findings": [
+    {
+      "category": "self_trading",
+      "evidence": "5 self-trades detected where buyer and seller wallets match.",
+      "recommendation": "Exercise caution as self-trading artificially inflates volume.",
+      "severity": "high",
+      "title": "High Self-Trade Activity",
+    },
+    {
+      "category": "circular_trading",
+      "evidence": "4 repeated transactions between a restricted set of wallet pairs.",
+      "recommendation": "Investigate potential wallet clusters involved in volume recycled trading.",
+      "severity": "high",
+      "title": "Circular Trading Pattern",
+    },
+    {
+      "category": "price_volatility",
+      "evidence": "Price volatility score is 2.1 with low participant count (5).",
+      "recommendation": "Cross-reference sale prices with broader market floor prices.",
+      "severity": "medium",
+      "title": "Abnormal Price Volatility",
+    },
+  ],
+  "flags": [
+    "High self-trade activity (same wallet buying and selling)",
+    "Circular trading between a small group of wallets",
+    "Abnormal price volatility with few participants",
+  ],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "circularTradePatterns": 4,
+    "priceVolatility": 2.1,
+    "selfTradeCount": 5,
+    "uniqueBuyers": 3,
+    "uniqueSellers": 2,
+  },
+  "recommendations": {
+    "monitoring": [
+      "Perform detailed wallet graph analysis to verify insider transactions.",
+      "Monitor token transfer events for new cluster patterns.",
+    ],
+    "trading": [
+      "Avoid placing high-value trades solely based on current reported volume.",
+      "Verify counterparty wallet history before proceeding with private deals.",
+    ],
+  },
+  "score": 95,
+  "status": "success",
+  "summary": {
+    "confidence": "high",
+    "dataCompleteness": "full",
+    "headline": "CRITICAL Risk Assessment (Score 95/100)",
+    "text": "Wash-trade risk is critical (score 95/100). Primary indicators: high self-trade activity (same wallet buying and selling), circular trading between a small group of wallets, abnormal price volatility with few participants.",
+    "washTradeRisk": "critical",
+  },
+  "target": "0x0000000000000000000000000000000000000002",
+  "washTradeRisk": "critical",
+}
+`;
+
+exports[`WashScanResponse Jest Snapshot Tests matches snapshot for inconclusive scenario due to provider failure 1`] = `
+{
+  "assessment": {
+    "keyDrivers": [],
+    "narrative": "Assessment is inconclusive because underlying data provider calls failed.",
+  },
+  "chain": "ethereum",
+  "disclaimer": "This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.",
+  "findings": [
+    {
+      "category": "data_quality",
+      "evidence": "Failed to fetch complete trade metrics from underlying NFT API.",
+      "recommendation": "Retry the scan later or verify provider API health before drawing conclusions.",
+      "severity": "medium",
+      "title": "Inconclusive Data Source",
+    },
+  ],
+  "flags": [],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {},
+  "recommendations": {
+    "monitoring": [
+      "Re-evaluate scan after additional on-chain transfers occur.",
+      "Check secondary indexers for supplementary trading history.",
+    ],
+    "trading": [
+      "Do not rely on this scan for low-risk confirmation.",
+      "Avoid placing high-value bids until sufficient trading history exists.",
+    ],
+  },
+  "score": 0,
+  "status": "partial",
+  "summary": {
+    "confidence": "low",
+    "dataCompleteness": "partial",
+    "headline": "Inconclusive Wash Scan",
+    "text": "Wash-trade scan is inconclusive due to data provider failure.",
+    "washTradeRisk": "inconclusive",
+  },
+  "target": "0x0000000000000000000000000000000000000005",
+  "washTradeRisk": "inconclusive",
+}
+`;
+
+exports[`WashScanResponse Jest Snapshot Tests matches snapshot for inconclusive scenario due to sparse history 1`] = `
+{
+  "assessment": {
+    "keyDrivers": [
+      "Low number of unique participants",
+    ],
+    "narrative": "Assessment is inconclusive because trade activity (2 participants) is too sparse to evaluate wash-trading reliably.",
+  },
+  "chain": "ethereum",
+  "disclaimer": "This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.",
+  "findings": [
+    {
+      "category": "data_quality",
+      "evidence": "Total unique participants (2) is less than required minimum (3).",
+      "recommendation": "Monitor for further marketplace transactions to establish a representative trade profile.",
+      "severity": "low",
+      "title": "Insufficient Trade History",
+    },
+    {
+      "category": "participant_diversity",
+      "evidence": "Only 2 unique buyer/seller wallets engaged in trading.",
+      "recommendation": "Ensure trading volume is not concentrated among insider accounts.",
+      "severity": "medium",
+      "title": "Low Participant Diversity",
+    },
+  ],
+  "flags": [
+    "Low number of unique participants",
+  ],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "circularTradePatterns": 0,
+    "priceVolatility": 0,
+    "selfTradeCount": 0,
+    "uniqueBuyers": 1,
+    "uniqueSellers": 1,
+  },
+  "recommendations": {
+    "monitoring": [
+      "Re-evaluate scan after additional on-chain transfers occur.",
+      "Check secondary indexers for supplementary trading history.",
+    ],
+    "trading": [
+      "Do not rely on this scan for low-risk confirmation.",
+      "Avoid placing high-value bids until sufficient trading history exists.",
+    ],
+  },
+  "score": 20,
+  "status": "success",
+  "summary": {
+    "confidence": "low",
+    "dataCompleteness": "partial",
+    "headline": "Inconclusive Wash Scan",
+    "text": "Wash-trade scan is inconclusive due to insufficient trade history (less than 3 participants).",
+    "washTradeRisk": "inconclusive",
+  },
+  "target": "0x0000000000000000000000000000000000000004",
+  "washTradeRisk": "inconclusive",
+}
+`;
+
+exports[`WashScanResponse Jest Snapshot Tests matches snapshot for low risk scenario 1`] = `
+{
+  "assessment": {
+    "keyDrivers": [],
+    "narrative": "Assessment indicates clean/organic trading activity (score 0/100) with no suspicious wash-trade indicators found.",
+  },
+  "chain": "ethereum",
+  "disclaimer": "This agent provides analytical information only. It is not financial, investment, legal, or tax advice. A low wash-trade risk score does not mean an asset is risk-free. Do your own research.",
+  "findings": [],
+  "flags": [],
+  "limitations": [
+    "Detection is heuristic and based on on-chain transfer data from the connected NFT API.",
+    "Only transfers returned by the connected NFT API (Alchemy getNFTSales) are considered; mints, gifts, and off-chain activity are excluded.",
+    "Sophisticated manipulation (e.g., distributed wallets or advanced wash strategies) may evade this scoring.",
+  ],
+  "metrics": {
+    "circularTradePatterns": 0,
+    "priceVolatility": 0.1,
+    "selfTradeCount": 0,
+    "uniqueBuyers": 30,
+    "uniqueSellers": 25,
+  },
+  "recommendations": {
+    "monitoring": [
+      "No immediate wash-trading concerns identified.",
+      "Continue standard due diligence before transacting.",
+    ],
+    "trading": [
+      "Standard trading precautions apply.",
+    ],
+  },
+  "score": 0,
+  "status": "success",
+  "summary": {
+    "confidence": "high",
+    "dataCompleteness": "full",
+    "headline": "Low Risk Assessment (Score 0/100)",
+    "text": "Wash-trade risk is low (score 0/100). No significant wash-trading indicators detected.",
+    "washTradeRisk": "low",
+  },
+  "target": "0x0000000000000000000000000000000000000001",
+  "washTradeRisk": "low",
+}
+`;

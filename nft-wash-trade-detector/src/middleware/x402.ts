@@ -1,6 +1,7 @@
 import type { RequestHandler, Request, Response, NextFunction } from 'express';
 import { getEnv } from '../config/env';
 
+// eslint-disable-next-line @typescript-eslint/no-var-requires
 const x402 = require('@x402/express');
 
 let initializedMiddleware: RequestHandler | null = null;
@@ -80,6 +81,7 @@ function initializeMiddleware(): RequestHandler {
       try {
         const env = getEnv();
         if (env.NODE_ENV === 'test') {
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
           // @ts-ignore
           req.payment = { verified: true, asset: 'USDC', amount: '0.001' };
         }
