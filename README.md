@@ -314,3 +314,14 @@ This agent provides **analytical information only**. It is not financial, invest
 - Nothing produced by this agent is a recommendation to buy, sell, or hold any NFT or token.
 - You are responsible for your own decisions and should do your own research and, where appropriate, consult a qualified professional.
 - The authors and operators of this agent are not liable for any losses or decisions made based on its outputs.
+
+## Render Deployment
+
+To deploy this service on Render:
+
+- **Root Directory:** blank / repository root
+- **Build Command:** `npm ci && npm run build`
+- **Start Command:** `npm start`
+
+### Repository Layout
+The repository root contains the application source and configuration (`package.json`, `tsconfig.json`, `src/`). The build directory (`dist/`) is generated during deployment and is excluded from Git tracking.
