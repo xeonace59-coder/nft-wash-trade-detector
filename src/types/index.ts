@@ -28,6 +28,7 @@ export interface WashScanSummary {
   confidence: RiskConfidence;
   dataCompleteness: DataCompleteness;
   text: string;
+  headline?: string;
 }
 
 export interface Finding {
@@ -36,6 +37,16 @@ export interface Finding {
   title: string;
   evidence: string;
   recommendation: string;
+}
+
+export interface Recommendations {
+  trading: string[];
+  monitoring: string[];
+}
+
+export interface Assessment {
+  narrative: string;
+  keyDrivers: string[];
 }
 
 export interface WashScanResponse {
@@ -47,8 +58,8 @@ export interface WashScanResponse {
   flags: string[];
   summary: WashScanSummary;
   findings: Finding[];
-  recommendations: string[];
-  assessment: string;
+  recommendations: Recommendations;
+  assessment: Assessment;
   disclaimer: string;
   limitations: string[];
   metrics: WashScanMetrics;
