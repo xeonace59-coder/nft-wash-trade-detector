@@ -130,8 +130,12 @@ describe('Wash-Scan Endpoint (with mock x402)', () => {
     expect(body.summary).toHaveProperty('dataCompleteness');
     expect(typeof body.summary.text).toBe('string');
     expect(Array.isArray(body.findings)).toBe(true);
-    expect(Array.isArray(body.recommendations)).toBe(true);
-    expect(typeof body.assessment).toBe('string');
+    expect(typeof body.recommendations).toBe('object');
+    expect(Array.isArray(body.recommendations.trading)).toBe(true);
+    expect(Array.isArray(body.recommendations.monitoring)).toBe(true);
+    expect(typeof body.assessment).toBe('object');
+    expect(typeof body.assessment.narrative).toBe('string');
+    expect(Array.isArray(body.assessment.keyDrivers)).toBe(true);
     expect(typeof body.disclaimer).toBe('string');
     expect(Array.isArray(body.limitations)).toBe(true);
     expect(body.limitations.length).toBeGreaterThan(0);

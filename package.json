@@ -2,10 +2,10 @@
   "name": "nft-wash-trade-detector",
   "version": "1.0.0",
   "description": "x402 Payment Required NFT wash-trade detection API",
-  "main": "dist/index.js",
+  "main": "dist/src/index.js",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "node dist/src/index.js",
     "dev": "ts-node src/index.ts",
     "pretest": "npm run build",
     "test": "jest --coverage",
