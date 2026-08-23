@@ -28,7 +28,7 @@ function createApp(): Application {
     next();
   });
 
-  app.use('/health', healthRouter);
+  app.use('/', healthRouter);
   app.use('/v1', scanRouter);
 
   app.use('*', (req: Request, res: Response) => {

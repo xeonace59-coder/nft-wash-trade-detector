@@ -259,6 +259,19 @@ The total is capped at **0–100** and mapped to a risk level:
 
 Detection is **heuristic**: it is based only on NFT sales data from the connected API plus on-chain transfers. Sophisticated manipulation — such as spreading activity across many fresh wallets — may evade these simple heuristics.
 
+## Render Deployment
+
+To deploy this service on Render:
+
+- **Root Directory:** blank / repository root
+- **Build Command:** `npm ci --include=dev && npm run build` (or `npm install --include=dev && npm run build`)
+- **Start Command:** `npm start`
+- **Health Check Path:** `/health`
+
+### Render Build & Environment Configuration
+1. Ensure the Render Build Command explicitly includes devDependencies via `npm ci --include=dev && npm run build` so TypeScript compiler type definitions (`@types/node`, `@types/jest`) are installed during the build phase even if `NODE_ENV=production` is set in the environment settings.
+2. Alternatively, set `NPM_CONFIG_PRODUCTION=false` in Render environment variables.
+
 ## Setup
 
 ```bash
@@ -314,14 +327,3 @@ This agent provides **analytical information only**. It is not financial, invest
 - Nothing produced by this agent is a recommendation to buy, sell, or hold any NFT or token.
 - You are responsible for your own decisions and should do your own research and, where appropriate, consult a qualified professional.
 - The authors and operators of this agent are not liable for any losses or decisions made based on its outputs.
-
-## Render Deployment
-
-To deploy this service on Render:
-
-- **Root Directory:** blank / repository root
-- **Build Command:** `npm ci && npm run build`
-- **Start Command:** `npm start`
-
-### Repository Layout
-The repository root contains the application source and configuration (`package.json`, `tsconfig.json`, `src/`). The build directory (`dist/`) is generated during deployment and is excluded from Git tracking.
