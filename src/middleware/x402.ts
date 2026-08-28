@@ -23,8 +23,12 @@ function initializeMiddleware(): RequestHandler {
   resourceServer.register(env.X402_NETWORK as `${string}:${string}`, new ExactEvmScheme());
 
   // Configure routes with payment requirements
+  // Note: scanRouter is mounted at /v1 in src/server.ts, so the x402-express
+  // middleware receives Express req.path, which is the router-local path
+  // (/wash-scan), not the full external path (/v1/wash-scan). Route keys
+  // must include the HTTP method and match req.path exactly.
   const routes = {
-    '/v1/wash-scan': {
+    'POST /wash-scan': {
       accepts: {
         scheme: 'exact' as const,
         payTo: env.X402_PAYTO,
