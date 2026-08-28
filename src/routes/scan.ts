@@ -18,23 +18,6 @@ const washScanSchema = z.object({
 router.post(
   '/wash-scan',
   x402Middleware,
-  (req: Request, res: Response, next: NextFunction) => {
-    if (!req.payment?.verified) {
-      recordFailedScan('payment');
-      logger.warn({
-        msg: 'wash-scan rejected: valid x402 payment required',
-        path: req.path,
-        requestId: req.requestId,
-        scanCounters: getScanCounters(),
-      });
-      res.status(402).json({
-        error: 'Payment Required',
-        code: 'X402_PAYMENT_REQUIRED',
-      });
-      return;
-    }
-    next();
-  },
   async (req: Request<Record<string, never>, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
     try {
       const parsed = washScanSchema.parse(req.body) as WashScanRequest;

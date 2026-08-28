@@ -1,110 +1,63 @@
-import type { RequestHandler, Request, Response, NextFunction } from 'express';
+import { RequestHandler } from 'express';
 import { getEnv } from '../config/env';
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const x402 = require('@x402/express');
+import { OKXFacilitatorClient } from '@okxweb3/x402-core';
+import { x402ResourceServer } from '@okxweb3/x402-core/server';
+import { ExactEvmScheme } from '@okxweb3/x402-evm/exact/server';
+import { paymentMiddleware } from '@okxweb3/x402-express';
 
 let initializedMiddleware: RequestHandler | null = null;
 
 function initializeMiddleware(): RequestHandler {
-  try {
-    const env = getEnv();
+  const env = getEnv();
 
-    const paymentUrl = new URL(env.X402_PAYMENT_URL);
-    const scheme = paymentUrl.protocol.replace(':', '') as 'http' | 'ws' | 'wss';
+  // Create facilitator client - for now using empty config
+  // In production, this would need OKX API credentials
+  const facilitator = new OKXFacilitatorClient({
+    apiKey: '',
+    secretKey: '',
+    passphrase: '',
+  });
 
-    let network = env.X402_NETWORK || 'sepolia';
-    if (network === 'sepolia') {
-      network = 'eip155:11155111';
-    } else if (network === 'mainnet' || network === 'ethereum') {
-      network = 'eip155:1';
-    } else if (network === 'goerli') {
-      network = 'eip155:5';
-    } else if (network === 'polygon' || network === 'matic') {
-      network = 'eip155:137';
-    } else if (network === 'arbitrum') {
-      network = 'eip155:42161';
-    } else if (network === 'optimism') {
-      network = 'eip155:10';
-    } else if (network === 'base') {
-      network = 'eip155:8453';
-    }
+  // Create resource server and register EVM scheme
+  const resourceServer = new x402ResourceServer(facilitator);
+  resourceServer.register(env.X402_NETWORK as `${string}:${string}`, new ExactEvmScheme());
 
-    const routes = {
-      accepts: [
-        {
-          network,
-          scheme
-        }
-      ]
-    };
+  // Configure routes with payment requirements
+  const routes = {
+    '/v1/wash-scan': {
+      accepts: {
+        scheme: 'exact' as const,
+        payTo: env.X402_PAYTO,
+        price: env.X402_AMOUNT,
+        network: env.X402_NETWORK as `${string}:${string}`,
+        extra: {
+          asset: env.X402_ASSET,
+        },
+      },
+      description: 'NFT Wash Trade Detection Scan',
+    },
+  };
 
-    const schemes = [
-      {
-        network,
-        scheme,
-        server: undefined
-      }
-    ];
-
-    if (typeof x402.paymentMiddlewareFromConfig === 'function') {
-      return x402.paymentMiddlewareFromConfig(
-        routes,
-        undefined,
-        schemes,
-        undefined,
-        undefined,
-        true
-      );
-    } else if (typeof x402.paymentMiddleware === 'function') {
-      return x402.paymentMiddleware(
-        routes,
-        undefined,
-        schemes,
-        undefined,
-        undefined,
-        true
-      );
-    } else if (typeof x402 === 'function') {
-      return x402({
-        payTo: env.X402_PAYMENT_URL,
-        amount: env.X402_AMOUNT,
-        asset: env.X402_ASSET,
-        description: 'NFT wash-trade scan service (x402 payment required)',
-      });
-    } else {
-      throw new Error('Could not find x402 middleware function in @x402/express');
-    }
-  } catch (error) {
-    console.warn('Failed to initialize x402 middleware, using pass-through middleware:', error);
-    return (req: Request, res: Response, next: NextFunction) => {
-      try {
-        const env = getEnv();
-        if (env.NODE_ENV === 'test') {
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore
-          req.payment = { verified: true, asset: 'USDC', amount: '0.001' };
-        }
-      } catch (e) {
-        // ignore
-      }
-      next();
-    };
-  }
+  // Create and return payment middleware
+  return paymentMiddleware(routes, resourceServer);
 }
 
-export const x402Middleware: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
+export const x402Middleware: RequestHandler = (req, res, next) => {
   if (!initializedMiddleware) {
-    initializedMiddleware = initializeMiddleware();
-  }
-  // The underlying x402 middleware only calls `next()` when payment has been
-  // verified (or the route is payment-free); on missing/invalid payment it
-  // responds with 402 itself and never reaches here. Stamp the request so
-  // downstream guards can enforce payment verification explicitly.
-  return initializedMiddleware(req, res, (err?: unknown) => {
-    if (!err) {
-      req.payment = { verified: true };
+    try {
+      initializedMiddleware = initializeMiddleware();
+    } catch (error) {
+      console.error('Critical failure initializing x402 payment middleware:', error);
+      // Fail closed: if middleware cannot be initialized, return 503 Service Unavailable
+      res.status(503).json({
+        error: 'Payment Service Unavailable',
+        code: 'X402_INIT_FAILURE',
+      });
+      return;
     }
-    next(err);
-  });
+  }
+
+  // The OKX middleware handles payment verification and 402 responses internally.
+  // If next() is called, the request has either been verified or doesn't require payment.
+  return initializedMiddleware(req, res, next);
 };

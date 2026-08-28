@@ -8,12 +8,12 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   LOG_LEVEL: z.string().optional(),
 
-  X402_PAYMENT_URL: z.string().url('Must be a valid URL'),
   X402_AMOUNT: z.string().transform(Number).pipe(z.number().positive()).refine(val => Number.isInteger(val), {
     message: 'Must be an integer',
   }),
-  X402_ASSET: z.string().min(1, 'Asset cannot be empty'),
-  X402_NETWORK: z.string().default('sepolia'),
+  X402_ASSET: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid asset address format'),
+  X402_NETWORK: z.string().default('eip155:196'),
+  X402_PAYTO: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid payTo address format'),
 
   // NFT data source API (Alchemy NFT API)
   NFT_API_KEY: z.string().optional(),
@@ -22,6 +22,10 @@ const envSchema = z.object({
   NFT_API_BASE_URL: z.string().optional(),
   // Backwards-compatible alias for NFT_API_KEY
   ALCHEMY_API_KEY: z.string().optional(),
+  // OKX Wallet Configuration
+  WALLET_EVM_ADDRESS: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid EVM address format').optional(),
+  WALLET_SOL_ADDRESS: z.string().min(32, 'Invalid Solana address format').optional(),
+  OKX_WALLET_ID: z.string().uuid('Invalid OKX Wallet ID format').optional(),
 });
 
 type Env = z.infer<typeof envSchema>;
