@@ -16,7 +16,7 @@ function initializeMiddleware(): RequestHandler {
     apiKey: env.OKX_API_KEY,
     secretKey: env.OKX_SECRET_KEY,
     passphrase: env.OKX_PASSPHRASE,
-    baseUrl: env.OKX_FACILITATOR_BASE_URL,
+    baseUrl: env.OKX_FACILITATOR_BASE_URL || 'https://facilitator.x402.org',
   });
 
   // Create resource server and register EVM scheme
