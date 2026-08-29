@@ -8,6 +8,13 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   LOG_LEVEL: z.string().optional(),
 
+  // OKX Facilitator API credentials (required for payment verification)
+  OKX_API_KEY: z.string().min(1, 'OKX_API_KEY is required'),
+  OKX_SECRET_KEY: z.string().min(1, 'OKX_SECRET_KEY is required'),
+  OKX_PASSPHRASE: z.string().min(1, 'OKX_PASSPHRASE is required'),
+  // Optional facilitator base URL override
+  OKX_FACILITATOR_BASE_URL: z.string().url().optional(),
+
   X402_AMOUNT: z.string().transform(Number).pipe(z.number().positive()).refine(val => Number.isInteger(val), {
     message: 'Must be an integer',
   }),
