@@ -17,6 +17,23 @@ const washScanSchema = z.object({
 
 router.post(
   '/wash-scan',
+  (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      req.body = washScanSchema.parse(req.body);
+      next();
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        recordFailedScan('validation');
+        logger.warn({
+          msg: 'wash-scan validation failed',
+          path: req.path,
+          requestId: req.requestId,
+          scanCounters: getScanCounters(),
+        });
+      }
+      next(err);
+    }
+  },
   x402Middleware,
   (req: Request, res: Response, next: NextFunction) => {
     if (!req.payment?.verified) {
@@ -37,19 +54,9 @@ router.post(
   },
   async (req: Request<Record<string, never>, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
     try {
-      const parsed = washScanSchema.parse(req.body) as WashScanRequest;
-      const result = await assessWashRisk(parsed);
+      const result = await assessWashRisk(req.body);
       res.status(200).json(result);
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        recordFailedScan('validation');
-        logger.warn({
-          msg: 'wash-scan validation failed',
-          path: req.path,
-          requestId: req.requestId,
-          scanCounters: getScanCounters(),
-        });
-      }
       next(err);
     }
   }
