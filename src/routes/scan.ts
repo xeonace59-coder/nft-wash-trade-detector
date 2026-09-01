@@ -17,12 +17,10 @@ const washScanSchema = z.object({
 
 router.post(
   '/wash-scan',
-  x402Middleware,
-  async (req: Request<Record<string, never>, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
+  (req: Request, _res: Response, next: NextFunction) => {
     try {
-      const parsed = washScanSchema.parse(req.body) as WashScanRequest;
-      const result = await assessWashRisk(parsed);
-      res.status(200).json(result);
+      req.body = washScanSchema.parse(req.body);
+      next();
     } catch (err) {
       if (err instanceof z.ZodError) {
         recordFailedScan('validation');
@@ -33,6 +31,15 @@ router.post(
           scanCounters: getScanCounters(),
         });
       }
+      next(err);
+    }
+  },
+  x402Middleware,
+  async (req: Request<Record<string, never>, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
+    try {
+      const result = await assessWashRisk(req.body);
+      res.status(200).json(result);
+    } catch (err) {
       next(err);
     }
   }
