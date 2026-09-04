@@ -19,10 +19,9 @@ router.post(
   '/wash-scan',
   x402Middleware,
   async (req: Request<Record<string, never>, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
+    let parsed: WashScanRequest;
     try {
-      const parsed = washScanSchema.parse(req.body) as WashScanRequest;
-      const result = await assessWashRisk(parsed);
-      res.status(200).json(result);
+      parsed = washScanSchema.parse(req.body) as WashScanRequest;
     } catch (err) {
       if (err instanceof z.ZodError) {
         recordFailedScan('validation');
@@ -33,7 +32,41 @@ router.post(
           scanCounters: getScanCounters(),
         });
       }
-      next(err);
+      return next(err);
+    }
+
+    try {
+      const result = await assessWashRisk(parsed);
+      res.status(200).json(result);
+    } catch (error) {
+      logger.error({
+        msg: 'Wash risk assessment failed',
+        error: error instanceof Error ? error.message : String(error),
+        target: parsed.contractAddress,
+        requestId: req.requestId,
+      });
+
+      // Return a 200 inconclusive response instead of 500
+      res.status(200).json({
+        status: 'error',
+        target: parsed.contractAddress,
+        chain: parsed.chain,
+        washTradeRisk: 'inconclusive',
+        score: 50,
+        flags: ['upstream_data_unavailable'],
+        summary: {
+          washTradeRisk: 'inconclusive',
+          confidence: 'low',
+          dataCompleteness: 'partial',
+          text: 'Unable to retrieve complete wash trade data from upstream providers.',
+        },
+        findings: [],
+        recommendations: { trading: [], monitoring: [] },
+        assessment: { narrative: 'Data unavailable', keyDrivers: [] },
+        disclaimer: 'Data unavailable from upstream providers.',
+        limitations: ['upstream_data_unavailable'],
+        metrics: {},
+      } as WashScanResponse);
     }
   }
 );
