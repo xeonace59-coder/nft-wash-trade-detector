@@ -18,7 +18,11 @@ const washScanSchema = z.object({
 router.post(
   '/wash-scan',
   x402Middleware,
-  async (req: Request<Record<string, never>, WashScanResponse, WashScanRequest>, res: Response<WashScanResponse>, next: NextFunction) => {
+  async (
+    req: Request<Record<string, never>, WashScanResponse, WashScanRequest>,
+    res: Response<WashScanResponse>,
+    next: NextFunction
+  ) => {
     let parsed: WashScanRequest;
     try {
       parsed = washScanSchema.parse(req.body) as WashScanRequest;
