@@ -1,0 +1,60 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "NFT Wash Trade Detector API",
+    "version": "1.0.0",
+    "description": "Real-time wash trade detection for NFTs — identifies circular trading and artificial volume inflation."
+  },
+  "servers": [
+    {
+      "url": "https://nft-wash-trade-detector.onrender.com"
+    }
+  ],
+  "paths": {
+    "/v1/wash-scan": {
+      "post": {
+        "summary": "Scan for wash trading",
+        "description": "Analyzes an NFT contract or specific token for wash trading patterns.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["chain", "contractAddress"],
+                "properties": {
+                  "chain": {
+                    "type": "string",
+                    "description": "Blockchain identifier",
+                    "example": "ethereum"
+                  },
+                  "contractAddress": {
+                    "type": "string",
+                    "description": "NFT contract address",
+                    "example": "0x..."
+                  },
+                  "tokenId": {
+                    "type": "string",
+                    "description": "Optional specific token ID to scan",
+                    "example": "1"
+                  },
+                  "timeWindow": {
+                    "type": "string",
+                    "enum": ["24h", "7d", "30d"],
+                    "description": "Time window for analysis",
+                    "example": "7d"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Wash trade risk assessment" },
+          "400": { "description": "Invalid parameters" },
+          "402": { "description": "Payment Required via x402 standard" }
+        }
+      }
+    }
+  }
+}
